@@ -478,29 +478,6 @@
               <button class="btn bad" id="btnSchRevoke">撤銷勾選頁面的定稿</button></div>
           </details>
         </div>
-        <div class="card" id="sch-sbCard">
-          <h2>5. 建立 17FIT 課表</h2>
-          <div class="muted">定稿核准後，由機器人建立這個月的 17FIT 課表。① 先按「預演」看和上個月比要改哪些課（不會動 17FIT）；② 勾選分店按「建立」，機器人照定稿建立整個月的課，狀態是「終止訂課」，學員還看不到；③ 經理到 17FIT 核對沒問題，再按「確認並上架」。</div>
-          <label style="display:flex;gap:8px;align-items:center;font-weight:normal;margin-top:8px"><input type="checkbox" id="sb-ignore" style="width:auto;margin:0">試算：當作 17FIT 還沒有這個月的課（用已經建好的月份檢查比對對不對）</label>
-          <div style="margin-top:10px"><button class="btn sec" id="btnSbPreview">預演（只比對，不動 17FIT）</button></div>
-          <div id="sb-result"></div>
-          <div id="sb-buildBox" style="margin-top:14px">
-            <h2>建立與上架</h2>
-            <div id="sb-branches" class="sch-pages"></div>
-            <div class="sch-confirm"><input id="sb-confirm" inputmode="numeric" maxlength="6" placeholder="輸入月份確認（例如 202701）">
-              <button class="btn" id="btnSbBuild">建立勾選分店的課表（終止訂課）</button></div>
-            <div style="margin-top:8px"><button class="btn ok" id="btnSbPublish">確認並上架勾選的分店</button></div>
-            <div id="sb-buildResult"></div>
-            <details style="margin-top:12px"><summary><b>測試（寫到沒有使用的平鎮新明店）</b></summary>
-              <div class="muted">用目前選的月份的定稿，把下面選的分店的課建到平鎮新明店的測試月份，確認建立、上架都正常後再刪掉。</div>
-              <select id="sb-testFrom"></select> <input id="sb-testMonth" value="2027-03" maxlength="7" style="width:110px">
-              <div style="margin-top:8px"><button class="btn sec" id="btnSbTestBuild">在平鎮新明店試建</button>
-                <button class="btn sec" id="btnSbTestPublish">試上架</button>
-                <button class="btn bad" id="btnSbTestClean">刪除平鎮新明店這個月的測試課</button></div>
-              <div id="sb-testResult"></div>
-            </details>
-          </div>
-        </div>
         <div class="card">
           <h2>版本紀錄</h2>
           <div id="sch-versions" class="muted">—</div>
@@ -510,6 +487,34 @@
   </section>
 
   <!-- 系統 -->
+  <section id="v-sb" class="hidden">
+        <div class="card" id="sch-sbCard">
+          <h2>建立 17FIT 課表</h2>
+          <div class="sch-confirm" style="margin-top:0"><label for="sb-month" style="margin:0">月份</label><select id="sb-month" style="width:auto"></select></div>
+          <div class="muted" id="sb-scope"></div>
+          <div class="muted">課表發佈台核准定稿後，由機器人建立這個月的 17FIT 課表。① 先按「預演」看和上個月比要改哪些課（不會動 17FIT）；② 勾選分店按「建立」，機器人照定稿建立整個月的課，狀態是「終止訂課」，學員還看不到；③ 經理到 17FIT 核對沒問題，再按「確認並上架」。</div>
+          <div class="sb-adm"><label style="display:flex;gap:8px;align-items:center;font-weight:normal;margin-top:8px"><input type="checkbox" id="sb-ignore" style="width:auto;margin:0">試算：當作 17FIT 還沒有這個月的課（用已經建好的月份檢查比對對不對）</label></div>
+          <div style="margin-top:10px"><button class="btn sec" id="btnSbPreview">預演（只比對，不動 17FIT）</button></div>
+          <div id="sb-result"></div>
+          <div id="sb-noFinal" class="hidden" style="margin-top:10px;padding:8px 10px;border:1px solid #b91c1c;border-radius:6px;color:#b91c1c"></div>
+          <div id="sb-buildBox" style="margin-top:14px">
+            <h2>建立與上架</h2>
+            <div id="sb-branches" class="sch-pages"></div>
+            <div class="sch-confirm"><input id="sb-confirm" inputmode="numeric" maxlength="6" placeholder="輸入月份確認（例如 202701）">
+              <button class="btn" id="btnSbBuild">建立勾選分店的課表（終止訂課）</button></div>
+            <div style="margin-top:8px"><button class="btn ok" id="btnSbPublish">確認並上架勾選的分店</button></div>
+            <div id="sb-buildResult"></div>
+            <details class="sb-adm" style="margin-top:12px"><summary><b>測試（寫到沒有使用的平鎮新明店，管理員）</b></summary>
+              <div class="muted">用目前選的月份的定稿，把下面選的分店的課建到平鎮新明店的測試月份，確認建立、上架都正常後再刪掉。</div>
+              <select id="sb-testFrom"></select> <input id="sb-testMonth" value="2027-03" maxlength="7" style="width:110px">
+              <div style="margin-top:8px"><button class="btn sec" id="btnSbTestBuild">在平鎮新明店試建</button>
+                <button class="btn sec" id="btnSbTestPublish">試上架</button>
+                <button class="btn bad" id="btnSbTestClean">刪除平鎮新明店這個月的測試課</button></div>
+              <div id="sb-testResult"></div>
+            </details>
+          </div>
+        </div>
+  </section>
   <section id="v-sys" class="hidden">
     <div class="seg" id="sysSeg"></div>
 
@@ -780,7 +785,8 @@ function goTo(g){
   else if ((g === 'pending' || g === 'mgr') && me.role === 'MANAGER') show('mgr');
   else if (g === 'ca' && me.ca && me.ca.view) show('ca');
   else if (g === 'sched' && me.role === 'ADMIN') show('sched');
-  else if (g === 'sbtest' && me.role === 'ADMIN') { show('sched'); setTimeout(function(){ sbAutoTest(S.q || {}); }, 1500); }
+  else if (g === 'sb' && sbCan()) show('sb');
+  else if (g === 'sbtest' && me.role === 'ADMIN') { show('sb'); setTimeout(function(){ sbAutoTest(S.q || {}); }, 1500); }
 }
 
 /* ===== 導覽 ===== */
@@ -793,12 +799,14 @@ function goTo(g){
 function navTabs(){
   var me = S.boot.me;
   if (me.role === 'COACH') return [['new','報備'],['newapp','申請'],['mine','我的記錄']];
-  if (me.role === 'MANAGER') return [['mgr','待核准'],['new','報備'],['newapp','申請'],['mine','我的記錄'],['coach','教練帳號']];
+  // 經理：建立 17FIT 課表（2026-11-28 業主；只看得到自己負責的分店）
+  if (me.role === 'MANAGER') return [['mgr','待核准'],['new','報備'],['newapp','申請'],['mine','我的記錄']].concat(sbCan() ? [['sb','建立 17FIT 課表']] : []).concat([['coach','教練帳號']]);
   // 管理員（2026-11-25 業主）：不需要「我的記錄」；教練帳號放在系統維護 → 帳號（下半部）
   var tabs = [['new','報備'],['newapp','申請'],['pending','待核准'],['all','報備/申請記錄']];
   if (me.ca && me.ca.view) tabs.push(['ca','稽核結果']);
   // 課表發佈只給管理員（2026-11-24 業主：經理看到的是不會顯示內容的空分頁）
   if (me.sched) tabs.push(['sched','課表發佈']);
+  if (sbCan()) tabs.push(['sb','建立 17FIT 課表']);
   return tabs.concat([['sys','系統維護']]);
 }
 function buildNav(){
@@ -810,7 +818,7 @@ function buildNav(){
 function show(v){
   flashClear();
   var sec = v === 'newapp' ? 'new' : v;
-  ['login','new','mine','pending','all','sys','ca','sched','mgr','coach'].forEach(function(x){ $('v-' + x).classList.toggle('hidden', x !== sec); });
+  ['login','new','mine','pending','all','sys','ca','sched','sb','mgr','coach'].forEach(function(x){ $('v-' + x).classList.toggle('hidden', x !== sec); });
   Array.prototype.forEach.call($('nav').children, function(b){ b.classList.toggle('on', b.dataset.v === v); });
   if (sec === 'new') setKind(v === 'newapp' ? 'APPLY' : 'REPORT');
   if (v === 'mgr') loadMgr();
@@ -821,6 +829,7 @@ function show(v){
   if (v === 'sys') sysOpen();
   if (v === 'ca') caOpen();
   if (v === 'sched') schOpen(); else if (typeof schLeave === 'function') schLeave();
+  if (v === 'sb') sbOpen();
   var adminOnly = S.boot && S.boot.me.role !== 'ADMIN';
   Array.prototype.forEach.call(document.querySelectorAll('#v-sys .card'), function(c, i){ if (i === 0) c.classList.toggle('hidden', adminOnly); });
 }
@@ -910,10 +919,6 @@ function setupBookings(){
     if ($('fld-bookingId').value) { $('fld-course').value = ''; $('fld-courseAt').value = ''; } $('fld-bookingId').value = ''; } });
   ['fld-course', 'fld-courseAt'].forEach(function(id){ $(id).addEventListener('input', function(){ $('fld-bookingId').value = ''; Array.prototype.forEach.call(list.children, function(x){ x.classList.remove('on'); }); }); });
 }
-/**
- * 取消預約 B 類的正確課程（2026-11-23 業主）：選了日期和分店後，列出 17FIT 課表上該分店當天的所有課（開始時間＋課名）。
- * 課表來自每日稽核的快照（本月、下個月）；快照沒有涵蓋的日期改成手動輸入。
- */
 /**
  * 單堂體驗折價（2026-11-24 業主；11-25 改）：選了會員後，到「單堂(次)專用」帳號找訂單備註寫有他姓名的單堂付費訂單（還能退的），
  * 兩張以上列選單，點選後帶入品項、購買日、退費金額。
@@ -1019,47 +1024,6 @@ function setupGroupChange(){
   $('fld-changeType').addEventListener('change', load);
   sel.addEventListener('change', showPick);
   load();
-}
-function setupClassPick(){
-  var sel = $('fld-correctCourse'), hint = document.createElement('div'); hint.className = 'hint';
-  sel.parentNode.insertBefore(hint, sel.nextSibling);
-  var manual = document.createElement('input'); manual.placeholder = '課表查不到這天，請輸入 開始時間 課程名稱，例如 20:00 智能飛輪'; manual.style.display = 'none';
-  sel.parentNode.insertBefore(manual, sel.nextSibling);
-  var seq = 0;
-  // 送出時讀 fld-correctCourse：手動輸入時把文字放進 select 的唯一選項
-  manual.addEventListener('input', function(){
-    var v = manual.value.trim(), d = $('fld-correctDate').value;
-    sel.innerHTML = '<option value="' + esc(v ? d + ' ' + v : '') + '"></option>'; sel.value = v ? d + ' ' + v : '';
-  });
-  var load = function(){
-    var d = $('fld-correctDate').value, b = $('fld-correctBranch').value, my = ++seq;
-    manual.style.display = 'none'; manual.value = ''; sel.style.display = '';
-    if (!d || !b) { sel.innerHTML = '<option value="">先選日期和分店</option>'; hint.textContent = ''; return; }
-    var ct = $('fld-contract').value.trim(), cat = $('fld-category').value;
-    if (/^B/.test(cat) && !ct) { sel.innerHTML = '<option value="">先選扣課的方案</option>'; hint.textContent = '要先選扣課的方案，系統才能列出這個方案約得到的課。'; return; }
-    sel.innerHTML = '<option value="">讀取課表中…</option>'; hint.textContent = '';
-    call('branchClasses', S.token, d, b, ct, cat).then(function(r){
-      if (my !== seq) return;
-      if (!r.found || !r.classes.length) {
-        sel.style.display = 'none'; sel.innerHTML = '<option value=""></option>'; manual.style.display = '';
-        var hd = r.hidden || {};
-        hint.textContent = r.found ? b + ' ' + d + ' 沒有可以預約的課' + (hd.started || hd.full || hd.bed ? '（' + [hd.started ? '已開始 ' + hd.started + ' 堂' : '', hd.full ? '額滿 ' + hd.full + ' 堂' : '', hd.bed ? '這個方案約不到的器械課 ' + hd.bed + ' 堂' : ''].filter(String).join('、') + '）' : '') + '，請確認日期和分店，或手動輸入。' :
-          '系統的 17FIT 課表只有本月和下個月，這天查不到，請手動輸入。';
-        return;
-      }
-      var hd2 = r.hidden || {};
-      hint.textContent = (r.live ? '17Fit 即時課表，' : '課表快照（讀不到 17Fit 即時課表，名額可能不準），') + '只列還沒開始、還有名額' + (hd2.bed ? '、這個方案約得到' : '') + '的課' +
-        (hd2.started || hd2.full || hd2.bed ? '（沒列出：' + [hd2.started ? '已開始 ' + hd2.started + ' 堂' : '', hd2.full ? '額滿 ' + hd2.full + ' 堂' : '', hd2.bed ? '器械皮拉提斯／核心床 ' + hd2.bed + ' 堂（方案名稱要有 888、皮拉提斯、核心床或全課程）' : ''].filter(String).join('、') + '）' : '') + '。';
-      sel.innerHTML = '<option value="">請選擇課程（共 ' + r.classes.length + ' 堂）</option>' + r.classes.map(function(c){
-        return '<option value="' + esc(d + ' ' + c.start + ' ' + c.title) + '">' + esc(c.start + ' ' + c.title + (c.coach ? '｜' + c.coach : '') + (c.left !== null && c.left !== undefined ? '｜剩 ' + c.left + ' 位' : '')) + '</option>';
-      }).join('');
-    }).catch(function(e){
-      if (my !== seq) return;
-      sel.style.display = 'none'; sel.innerHTML = '<option value=""></option>'; manual.style.display = '';
-      hint.textContent = '讀取課表失敗：' + (e && e.message || e) + '（請手動輸入）';
-    });
-  };
-  ['fld-correctDate', 'fld-correctBranch', 'fld-contract', 'fld-category'].forEach(function(id){ $(id).addEventListener('change', load); });
 }
 /**
  * 依方案種類篩選的方案選單（2026-11-23 業主；Config 欄位 type 'planPick'、pick 規則）：
@@ -1339,15 +1303,11 @@ function setupMemberPlans(def){
     return (p.remaining !== '' ? '剩 ' + p.remaining + ' 堂' : '') + (p.end ? '｜到 ' + p.end : '｜無期限') + (p.paused ? '｜暫停中' : '');
   };
   var tp = $('f-type').value;
-  // 取消預約 B、D 類：這個方案是重新預約正確課程要用的，只能是團課方案（正確課程再依這個方案能約的課列出）
-  var rebook = function(){ return tp === 'CANCEL_BOOKING' && /^[BD]/.test($('fld-category').value); };
-  var planOk = function(p){ return !rebook() || p.isGroup; };
+  var planOk = function(){ return true; }; // 2026-11-30：取消預約不再重新預約，不限團課方案
   var check = function(el){
     if (!plans || !el.value.trim() || !active().some(function(f){ return 'fld-' + f.key === el.id; })) { warn.textContent = ''; return; }
     var hit = plans.filter(planOk).filter(function(p){ return p.name === el.value.trim(); });
-    warn.textContent = hit.length ? '' : tp === 'CANCEL_BOOKING' && plans.some(function(p){ return p.name === el.value.trim(); }) ?
-      '⚠「' + el.value.trim() + '」不是團課方案，B、D 類重新預約只能用團課方案，請從清單選擇。' :
-      '⚠「' + el.value.trim() + '」不是這位學員目前的有效方案，請從清單選擇。';
+    warn.textContent = hit.length ? '' : '⚠「' + el.value.trim() + '」不是這位學員目前的有效方案，請從清單選擇。';
     el.parentNode.insertBefore(warn, el.nextSibling);
     var oe = $('fld-oldEnd');
     if (hit.length && el.id === 'fld-contract' && oe && !oe.readOnly && hit[0].end) {
@@ -1362,12 +1322,9 @@ function setupMemberPlans(def){
     dl.innerHTML = list.map(function(p){ return '<option value="' + esc(p.name) + '" label="' + esc(label(p)) + '">'; }).join('');
     setList('dl-mp');
     info.innerHTML = (r.multiple ? '⚠ 17Fit 有多位同名學員，下面是全部的方案，請確認。<br>' : '') +
-      (list.length ? (list.length < plans.length ? '這位學員可以用來重新預約的團課方案（方案欄可直接點選）：<br>' : '這位學員目前的有效方案（方案欄可直接點選）：<br>') + list.map(function(p){
+      (list.length ? '這位學員目前的有效方案（方案欄可直接點選）：<br>' + list.map(function(p){
         return '・' + esc(p.name) + '（' + esc(label(p).replace(/^｜/, '')) + (p.start ? '，' + esc(p.start) + ' 起' : '') + '）';
-      }).join('<br>') : plans.length ? '這位學員沒有團課方案，不能重新預約。' : '這位學員目前沒有有效方案。');
-    if (rebook() && list.length === 1 && !$('fld-contract').value.trim()) {
-      $('fld-contract').value = list[0].name; $('fld-contract').dispatchEvent(new Event('change'));
-    }
+      }).join('<br>') : '這位學員目前沒有有效方案。');
     fields.forEach(function(f){ if ($('fld-' + f.key).value) check($('fld-' + f.key)); });
   };
   var load = function(){
@@ -1395,7 +1352,6 @@ function setupMemberPlans(def){
   $('fld-member').addEventListener('change', load);
   if ($('fld-source')) $('fld-source').addEventListener('change', function(){ loaded = null; load(); });
   // 取消預約：換類別時重新篩選扣課方案
-  if (tp === 'CANCEL_BOOKING') $('fld-category').addEventListener('change', function(){ if (plans) show(); });
   // 開始改打學員名稱：前一位的方案清單馬上收起來（不要等到點候選按鈕時才收，畫面會跳動點錯）
   $('fld-member').addEventListener('input', function(){
     if ($('fld-member').value.trim() === loaded) return;
@@ -1428,7 +1384,7 @@ function manualSteps(t, src){
     case 'START_SHIFT': return '在方案的<b>「有效期間」</b>把起始日、到期日改成上面的新開始日、新到期日，原因欄寫編號。';
     case 'LEAVE': return '方案「狀態」改成<b>「暫停」</b>，期間＝請假開始日～結束日；再到<b>「有效期間」</b>把到期日改成新到期日（暫停不會自動延長到期日），兩處原因欄都寫編號。';
     case 'LEAVE_END': return '方案的暫停期間改成<b>「請假開始日～銷假日前一天」</b>，再到<b>「有效期間」</b>把到期日改成新到期日，兩處原因欄都寫編號。';
-    case 'CANCEL_BOOKING': return 'A、C 類：這筆預約按<b>「無條件取消」</b>。B、D 類：先確認正確課程還有名額，再無條件取消原預約，然後用上面選的方案（D 類用 $888 方案）幫學員<b>預約正確課程</b>，預約備註寫編號。';
+    case 'CANCEL_BOOKING': return '到學員的預約紀錄，這筆預約按<b>「無條件取消」</b>。正確的課由學員自己預約，系統不幫忙約。';
     case 'TRANSFER': return '① 受讓人<b>結帳 0 元購買同款方案</b>（訂單備註寫「編號 受讓自 轉讓人」）；② 受讓人新方案堂數調成轉讓堂數；③ 受讓人新方案<b>到期日改成轉讓人原方案的到期日</b>；④ 轉讓人轉出的方案<b>「場館扣除」</b>轉出的堂數' + noCancel + '；⑤ 轉讓人沒有剩餘方案時，帳號名稱加註<b>「(已轉讓)」</b>（取消勾選就不加註）。原因欄都寫編號。';
     case 'REFUND': return '到「結帳 → 已結帳」開啟當初購買的<b>訂單</b>按「退費」（現金，原因寫編號，不勾自動開折讓）；<b>刷卡買的方案</b>先退名稱完全相符的「刷卡」方案訂單，不足的再退同一天建立的「客製化團課專班」訂單，一筆一筆退到足額；退費<b>不會</b>自動處理方案，要再到方案<b>「場館扣除」</b>上面帶入的堂數' + noCancel + '；帳號名稱加註<b>「(已退費)」</b>（取消勾選就不加註）。';
     case 'OFFSET': return '① 新方案結帳時<b>折扣＝上面的折扣金額</b>，折扣原因寫「編號 折抵」，實收＝實際付款金額，<b>只能現金付款</b>，訂單備註寫「編號 購買時使用舊方案折抵，實際付款金額：xxxx」；② 原方案<b>「場館扣除」</b>上面帶入的堂數' + noCancel + '，原因寫編號；③ 活動3 選「是」時，新方案到期日再加 30 天。';
@@ -1495,7 +1451,6 @@ function renderFields(){
     else if (f.type === 'gcCoach') input = '<select id="' + id + '"><option value="">先選門市和日期</option></select>';
     else if (f.type === 'gcCourse') input = '<input id="' + id + '" list="dl-gc-course" placeholder="' + esc(f.placeholder || '從清單選擇，或照課表寫') + '"><datalist id="dl-gc-course"></datalist>';
     else if (f.type === 'time') input = '<input id="' + id + '" type="time" step="300">';
-    else if (f.type === 'classPick') input = '<select id="' + id + '"><option value="">先選日期和分店</option></select>';
     else if (f.type === 'referral') input = '<select id="' + id + '" data-req="' + (f.required ? '1' : '') + '"></select>';
     else if (f.type === 'member') input = '<input id="' + id + '" list="dl-' + id + '" placeholder="輸入姓名或卡號的一部分，再從清單點選"><datalist id="dl-' + id + '"></datalist>';
     else input = '<input id="' + id + '" placeholder="' + esc(f.placeholder || '') + '">';
@@ -1597,7 +1552,7 @@ function renderFields(){
   setupPlanPick(def);
   if ($('f-type').value === 'TRANSFER') setupTransferPick();
   if ($('f-type').value === 'LEAVE_END') setupLeaveEnd();
-  if ($('f-type').value === 'CANCEL_BOOKING') { setupBookings(); setupClassPick(); }
+  if ($('f-type').value === 'CANCEL_BOOKING') setupBookings();
   if ($('f-type').value === 'GROUP_CHANGE') setupGroupChange();
   // 2026-11-24 業主：折抵的新方案不能是 0 元贈送、單堂付費、體驗方案
   if ($('f-type').value === 'OFFSET' && $('fld-newContract')) {
@@ -3075,7 +3030,7 @@ function schSend(){
     return schRefresh();
   }, function(){});
 }
-$('sch-month').onchange = function(){ $('sb-result').innerHTML = ''; schLoadMonth(); };
+$('sch-month').onchange = function(){ schLoadMonth(); };
 
 /* ===== 建立 17FIT 課表：預演（2026-11-26 業主；SbJob.js） ===== */
 var SB_WD = ['', '週一', '週二', '週三', '週四', '週五', '週六', '週日'];
@@ -3101,9 +3056,32 @@ function sbRender(r){
   return h;
 }
 var SB_BRANCHES = ['中壢', '內壢', '中山', '藝文', '楊梅'];
-$('sb-branches').innerHTML = SB_BRANCHES.map(function(b){ return '<label style="display:inline-flex;gap:6px;align-items:center;font-weight:normal;margin-right:12px"><input type="checkbox" class="sb-br" value="' + b + '" style="width:auto;margin:0">' + b + '</label>'; }).join('');
-$('sb-testFrom').innerHTML = SB_BRANCHES.map(function(b){ return '<option>' + b + '</option>'; }).join('');
-function sbYm(){ var m = String(schMonth()); return m.slice(0, 4) + '-' + m.slice(4, 6); }
+/** 這個帳號能不能用「建立 17FIT 課表」（伺服器的 sbBoot_；真正的權限每次由伺服器檢查） */
+function sbCan(){ var b = S.boot && S.boot.me.sb; return !!(b && b.branches && b.branches.length); }
+var SB_OPENED = false;
+/** 打開分頁：月份（下個月起）、只列出自己負責的分店；測試與試算只給管理員 */
+function sbOpen(){
+  var b = S.boot.me.sb || { branches: [], months: [], admin: false };
+  Array.prototype.forEach.call(document.querySelectorAll('.sb-adm'), function(el){ el.classList.toggle('hidden', !b.admin); });
+  if (!b.admin) $('sb-ignore').checked = false;
+  if (SB_OPENED) return;
+  SB_OPENED = true;
+  $('sb-month').innerHTML = b.months.map(function(m){ return '<option value="' + esc(m) + '">' + esc(m.slice(0, 4) + ' 年 ' + Number(m.slice(5)) + ' 月') + '</option>'; }).join('');
+  $('sb-scope').textContent = b.admin ? '管理員：可操作全部分店。' : '你負責的分店：' + b.branches.join('、') + '（只能建立、上架這些分店）';
+  $('sb-branches').innerHTML = b.branches.map(function(x){ return '<label style="display:inline-flex;gap:6px;align-items:center;font-weight:normal;margin-right:12px"><input type="checkbox" class="sb-br" value="' + esc(x) + '" style="width:auto;margin:0"' + (b.branches.length === 1 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('');
+  $('sb-testFrom').innerHTML = SB_BRANCHES.map(function(x){ return '<option>' + x + '</option>'; }).join('');
+  $('sb-confirm').placeholder = '輸入 ' + sbYyyymm() + ' 確認';
+}
+$('sb-month').onchange = function(){ $('sb-result').innerHTML = ''; $('sb-buildResult').innerHTML = ''; sbNoFinal(''); $('sb-confirm').value = ''; $('sb-confirm').placeholder = '輸入 ' + sbYyyymm() + ' 確認'; };
+/** 沒有核准定稿：清楚顯示，建立與上架按鈕停用 */
+function sbNoFinal(msg){
+  $('sb-noFinal').classList.toggle('hidden', !msg);
+  $('sb-noFinal').innerHTML = msg ? '<b>⛔ ' + esc(msg) + '</b>' : '';
+  $('btnSbBuild').disabled = !!msg; $('btnSbPublish').disabled = !!msg;
+}
+function sbMonthVal(){ return $('sb-month').value || ''; }
+function sbYm(){ return sbMonthVal(); }
+function sbYyyymm(){ return sbMonthVal().replace('-', ''); }
 /** 營業日曆的警告（例如缺政府辦公日曆，國定假日會照常建課） */
 function sbCalWarnHtml(ws){
   if (!ws || !ws.length) return '';
@@ -3138,14 +3116,17 @@ function sbLoop(list, fn, out){
     if (i >= list.length) return Promise.resolve();
     var b = list[i++];
     out.innerHTML = html + '<div class="muted" style="margin-top:8px">' + esc(b) + '：處理中（每家店大約 1～3 分鐘）…</div>';
-    return fn(b).then(function(t){ html += t; out.innerHTML = html; }, function(e){ html += '<div style="color:#b91c1c;margin-top:8px">' + esc(b) + '：' + esc(e && e.message || e) + '</div>'; out.innerHTML = html; }).then(next);
+    return fn(b).then(function(t){ html += t; out.innerHTML = html; }, function(e){
+      var msg = String(e && e.message || e);
+      if (/課表發佈台尚未核准定稿/.test(msg)) { sbNoFinal(msg); i = list.length; }
+      html += '<div style="color:#b91c1c;margin-top:8px">' + esc(b) + '：' + esc(msg) + '</div>'; out.innerHTML = html; }).then(next);
   };
   return next();
 }
 $('btnSbBuild').onclick = function(){
   var btn = this, ym = sbYm(), list = Array.prototype.filter.call(document.querySelectorAll('.sb-br'), function(x){ return x.checked; }).map(function(x){ return x.value; });
   if (!list.length) return flash('請勾選要建立的分店', false);
-  if ($('sb-confirm').value.trim() !== String(schMonth())) return flash('請在確認欄輸入月份 ' + schMonth(), false);
+  if ($('sb-confirm').value.trim() !== sbYyyymm()) return flash('請在確認欄輸入月份 ' + sbYyyymm(), false);
   if (!confirm('確定由機器人建立 ' + ym + ' ' + list.join('、') + ' 的 17FIT 課表？（狀態「終止訂課」，學員看不到）')) return;
   busy(btn, true);
   var ack = {};
@@ -3193,10 +3174,14 @@ function sbAutoTest(q){
   p.then(function(h){ out.innerHTML = '<div id="sb-autoDone">' + h + '</div>'; out.scrollIntoView(); }, function(e){ out.innerHTML = '<div id="sb-autoDone" style="color:#b91c1c">' + esc(e && e.message || e) + '</div>'; out.scrollIntoView(); });
 }
 $('btnSbPreview').onclick = function(){
-  var b = this, m = schMonth(), ym = String(m).slice(0, 4) + '-' + String(m).slice(4, 6);
-  busy(b, true);
+  var b = this, ym = sbYm();
+  if (!ym) return flash('請選月份', false);
+  busy(b, true); sbNoFinal('');
   $('sb-result').innerHTML = '<div class="muted" style="margin-top:10px">讀取 17FIT 和 ' + esc(ym) + ' 定稿中（大約 1～2 分鐘）…</div>';
-  call('sbPreview', S.token, ym, { ignoreExisting: $('sb-ignore').checked }).then(function(r){ $('sb-result').innerHTML = sbRender(r); })
+  call('sbPreview', S.token, ym, { ignoreExisting: $('sb-ignore').checked }).then(function(r){
+      if (r.noFinal) { $('sb-result').innerHTML = ''; sbNoFinal(r.message); return; }
+      $('sb-result').innerHTML = sbRender(r);
+    })
     .catch(function(e){ $('sb-result').innerHTML = '<div class="hint" style="color:#b91c1c;margin-top:10px">' + esc(e && e.message || e) + '</div>'; })
     .finally(function(){ busy(b, false); });
 };
