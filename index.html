@@ -74,7 +74,13 @@ working(true);
 // A failed SDK load or a hung call would otherwise leave the page on the first message forever.
 var step='載入 LINE SDK',done=false;
 var timer=setTimeout(function(){if(!done)show('逾時，停在：'+step,true)},60000);
-function fail(e){done=true;clearTimeout(timer);show('錯誤（'+step+'）：'+(e&&e.message||e),true)}
+function fail(e){
+ // 電腦瀏覽器裡沿用的 LINE 登入過期時，自動重新登入一次（2026-12-01 Dahai 從電腦開啟）；LINE App 內不會發生，也不重試第二次以免迴圈
+ if(/LINE 登入已(失效|過期)/.test(String(e&&e.message||e))&&relogin())return;
+ done=true;clearTimeout(timer);show('錯誤（'+step+'）：'+(e&&e.message||e),true)}
+function relogin(){
+ try{if(typeof liff==='undefined'||liff.isInClient()||sessionStorage.getItem('ezdon_relogin'))return false;sessionStorage.setItem('ezdon_relogin','1')}catch(x){return false}
+ step='重新登入 LINE';liff.logout();liff.login({redirectUri:location.href});return true}
 
 // ---------- small DOM helper: text always goes through textContent, so names typed by people can't inject markup ----------
 function el(tag,attrs){
@@ -605,13 +611,15 @@ function showPayslip(token){
 if(typeof liff==='undefined')fail('LINE SDK 無法載入');
 else{step='liff.init';liff.init({liffId:LIFF_ID}).then(function(){
  if(!liff.isLoggedIn()){step='liff.login';liff.login();return}
+ // 電腦瀏覽器會留著上次的 ID token，過期了 LINE 不認；還剩不到 1 分鐘就先重新登入
+ if(!liff.isInClient()){var dec=liff.getDecodedIDToken();if(!dec||!(Number(dec.exp)*1000>Date.now()+60000)){if(relogin())return}}
  step='取得 ID token';var token=liff.getIDToken();
  if(!token)throw Error('沒有 ID token，請確認 LIFF Scopes 有勾 openid');
  S.token=token;
  if(wantedView()==='payslip')return showPayslip(token);
  step='讀取資料';showStep('正在讀取資料…');
  return call('portalHome',token).then(function(h){
-  done=true;clearTimeout(timer);
+  done=true;clearTimeout(timer);try{sessionStorage.removeItem('ezdon_relogin')}catch(x){}
   show(h.english+'｜'+h.month.replace('-','年')+'月計薪資料');
   window.PORTAL={token:token,home:h};
   if(h.boss){show(h.english+'｜老闆');S.tab='progress';S.boss=h.boss;S.progress=h.progress;render();return}
