@@ -200,6 +200,19 @@
   .sch-err details{font-size:13px;color:var(--muted)}.sch-err details ul{padding-left:18px;margin:4px 0;word-break:break-all}
   .sch-pages{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}.sch-pages label{display:flex;gap:4px;align-items:center;margin:0;color:var(--ink);font-size:15px}
   .sch-pages input{width:auto}
+  /* 預先申報異動 */
+  .sb-day{margin-top:14px;font-weight:600;color:var(--brand)}
+  .sb-row{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;background:#fff}
+  .sb-row.need{border-color:#fca5a5}.sb-row.done{border-color:#bbf7d0}
+  .sb-why{font-size:13px;color:#b45309;margin-bottom:6px}
+  .sb-grid{display:grid;grid-template-columns:100px 1fr;gap:6px 8px}
+  .sb-grid label{margin:0;font-size:12px;color:var(--muted);min-width:0}.sb-grid .sb-wide{grid-column:1 / -1}
+  .sb-grid input,.sb-grid select{margin:2px 0 0;width:100%;min-width:0}
+  .sb-grid input:disabled{background:#f3f4f6;color:#6b7280}
+  .sb-err{color:#b91c1c;font-size:13px;margin-top:4px}
+  .sb-box{padding:8px 10px;border-radius:6px;margin-top:10px}
+  .sb-box.bad{border:1px solid #b91c1c;color:#b91c1c}.sb-box.ok{border:1px solid #16a34a;color:#166534;background:#f0fdf4}
+  .sb-box.warn{border:1px solid #f59e0b;color:#92400e;background:#fffbeb}
   .sch-confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.sch-confirm input{max-width:160px}
   #schZoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;overflow:auto;z-index:20}
   #schZoom img{width:100%;min-width:900px;display:block}
@@ -336,7 +349,7 @@
       </div>
       </div>
       <div class="card">
-        <p class="muted">每天跟著合約稽核下載 17FIT 時比對本月團課課表。接上上班時間計劃（EZOne）後，基準是「定稿課表＋營業日曆＋教練請假」：停課、代課、改時間或課程、加開要事前送「團課異動」申請並核准；教練休假的代課、停課不用申請，但教練休假或公休日 17FIT 仍有排課、已核准的異動沒執行都算異常。還沒接上時，基準是本月第一次讀到的課表。17FIT 沒有修改紀錄，所以異動只知道發生在上一次與這一次檢查之間。</p>
+        <p class="muted">每天跟著合約稽核下載 17FIT 時比對本月團課課表。接上上班時間計劃（EZOne）後，基準是「定稿課表＋營業日曆＋教練請假」：停課、代課、改時間或課程、加開要事前送「臨時團課異動」申請並核准；教練休假的代課、停課不用申請，但教練休假或公休日 17FIT 仍有排課、已核准的異動沒執行都算異常。還沒接上時，基準是本月第一次讀到的課表。17FIT 沒有修改紀錄，所以異動只知道發生在上一次與這一次檢查之間。</p>
         <div class="row">
           <div><label>月份</label><input type="month" id="gq-month"></div>
           <div><label>結果</label><select id="gq-result"><option value="">異常（未結）</option><option value="ALL">全部異動</option></select></div>
@@ -489,30 +502,36 @@
   <!-- 系統 -->
   <section id="v-sb" class="hidden">
         <div class="card" id="sch-sbCard">
-          <h2>建立 17FIT 課表</h2>
-          <div class="sch-confirm" style="margin-top:0"><label for="sb-month" style="margin:0">月份</label><select id="sb-month" style="width:auto"></select></div>
+          <h2>課表月份</h2>
+          <div class="sch-confirm" style="margin-top:0"><select id="sb-month" style="width:auto" aria-label="課表月份"></select><select id="sb-branch" style="width:auto" aria-label="分店"></select></div>
           <div class="muted" id="sb-scope"></div>
-          <div class="muted">課表發佈台核准定稿後，由機器人建立這個月的 17FIT 課表。① 先按「預演」看和上個月比要改哪些課（不會動 17FIT）；② 勾選分店按「建立」，機器人照定稿建立整個月的課，狀態是「終止訂課」，學員還看不到；③ 經理到 17FIT 核對沒問題，再按「確認並上架」。</div>
-          <div class="sb-adm"><label style="display:flex;gap:8px;align-items:center;font-weight:normal;margin-top:8px"><input type="checkbox" id="sb-ignore" style="width:auto;margin:0">試算：當作 17FIT 還沒有這個月的課（用已經建好的月份檢查比對對不對）</label></div>
-          <div style="margin-top:10px"><button class="btn sec" id="btnSbPreview">預演（只比對，不動 17FIT）</button></div>
-          <div id="sb-result"></div>
-          <div id="sb-noFinal" class="hidden" style="margin-top:10px;padding:8px 10px;border:1px solid #b91c1c;border-radius:6px;color:#b91c1c"></div>
-          <div id="sb-buildBox" style="margin-top:14px">
-            <h2>建立與上架</h2>
-            <div id="sb-branches" class="sch-pages"></div>
-            <div class="sch-confirm"><input id="sb-confirm" inputmode="numeric" maxlength="6" placeholder="輸入月份確認（例如 202701）">
-              <button class="btn" id="btnSbBuild">建立勾選分店的課表（終止訂課）</button></div>
-            <div style="margin-top:8px"><button class="btn ok" id="btnSbPublish">確認並上架勾選的分店</button></div>
-            <div id="sb-buildResult"></div>
-            <details class="sb-adm" style="margin-top:12px"><summary><b>測試（寫到沒有使用的平鎮新明店，管理員）</b></summary>
-              <div class="muted">用目前選的月份的定稿，把下面選的分店的課建到平鎮新明店的測試月份，確認建立、上架都正常後再刪掉。</div>
-              <select id="sb-testFrom"></select> <input id="sb-testMonth" value="2027-03" maxlength="7" style="width:110px">
-              <div style="margin-top:8px"><button class="btn sec" id="btnSbTestBuild">在平鎮新明店試建</button>
-                <button class="btn sec" id="btnSbTestPublish">試上架</button>
-                <button class="btn bad" id="btnSbTestClean">刪除平鎮新明店這個月的測試課</button></div>
-              <div id="sb-testResult"></div>
-            </details>
+          <div class="muted" style="margin-top:6px">選好月份和分店，系統會先檢查課表發佈台的定稿與教練班表；都沒問題才能「預先申報異動」，送出並通過檢查後才能建立這家店的課表，到 17FIT 核對無誤後再「正式上架開放訂課」。</div>
+          <div id="sb-status" class="hidden" style="margin-top:10px"></div>
+          <div id="sb-preBox" class="hidden" style="margin-top:12px">
+            <div id="sb-preInfo" class="muted"></div>
+            <div style="margin-top:8px"><button class="btn" id="btnSbPre">預先申報異動</button></div>
+            <div id="sb-preList"></div>
           </div>
+          <div id="sb-buildBox" class="hidden" style="margin-top:14px">
+            <h2>建立與上架</h2>
+            <div class="sch-confirm"><input id="sb-confirm" inputmode="numeric" maxlength="6" placeholder="輸入月份確認（例如 202701）">
+              <button class="btn" id="btnSbBuild">建立這家店的課表</button><span class="muted">可在17Fit上看到課表，但仍未正式上架，尚未開放訂課</span></div>
+            <div class="sch-confirm"><button class="btn ok" id="btnSbPublish">正式上架開放訂課</button><span class="muted">確認17Fit課表無誤後，正式開放訂課</span></div>
+            <div id="sb-buildResult"></div>
+          </div>
+          <details class="sb-adm" style="margin-top:14px"><summary><b>管理員：預演（和上個月比，不動 17FIT）</b></summary>
+            <label style="display:flex;gap:8px;align-items:center;font-weight:normal;margin-top:8px"><input type="checkbox" id="sb-ignore" style="width:auto;margin:0">試算：當作 17FIT 還沒有這個月的課（用已經建好的月份檢查比對對不對）</label>
+            <div style="margin-top:8px"><button class="btn sec" id="btnSbPreview">預演（全部分店）</button></div>
+            <div id="sb-result"></div>
+          </details>
+          <details class="sb-adm" style="margin-top:12px"><summary><b>測試（寫到沒有使用的平鎮新明店，管理員）</b></summary>
+            <div class="muted">用目前選的月份的定稿，把下面選的分店的課建到平鎮新明店的測試月份，確認建立、上架都正常後再刪掉。</div>
+            <select id="sb-testFrom"></select> <input id="sb-testMonth" value="2027-03" maxlength="7" style="width:110px">
+            <div style="margin-top:8px"><button class="btn sec" id="btnSbTestBuild">在平鎮新明店試建</button>
+              <button class="btn sec" id="btnSbTestPublish">試上架</button>
+              <button class="btn bad" id="btnSbTestClean">刪除平鎮新明店這個月的測試課</button></div>
+            <div id="sb-testResult"></div>
+          </details>
         </div>
   </section>
   <section id="v-sys" class="hidden">
@@ -3059,29 +3078,133 @@ var SB_BRANCHES = ['中壢', '內壢', '中山', '藝文', '楊梅'];
 /** 這個帳號能不能用「建立 17FIT 課表」（伺服器的 sbBoot_；真正的權限每次由伺服器檢查） */
 function sbCan(){ var b = S.boot && S.boot.me.sb; return !!(b && b.branches && b.branches.length); }
 var SB_OPENED = false;
-/** 打開分頁：月份（下個月起）、只列出自己負責的分店；測試與試算只給管理員 */
+var SB = { chk: null, seq: 0 };
+/** 打開分頁：課表月份（下個月起）、分店（只列自己負責的）；測試與預演只給管理員 */
 function sbOpen(){
   var b = S.boot.me.sb || { branches: [], months: [], admin: false };
   Array.prototype.forEach.call(document.querySelectorAll('.sb-adm'), function(el){ el.classList.toggle('hidden', !b.admin); });
   if (!b.admin) $('sb-ignore').checked = false;
   if (SB_OPENED) return;
   SB_OPENED = true;
-  $('sb-month').innerHTML = b.months.map(function(m){ return '<option value="' + esc(m) + '">' + esc(m.slice(0, 4) + ' 年 ' + Number(m.slice(5)) + ' 月') + '</option>'; }).join('');
-  $('sb-scope').textContent = b.admin ? '管理員：可操作全部分店。' : '你負責的分店：' + b.branches.join('、') + '（只能建立、上架這些分店）';
-  $('sb-branches').innerHTML = b.branches.map(function(x){ return '<label style="display:inline-flex;gap:6px;align-items:center;font-weight:normal;margin-right:12px"><input type="checkbox" class="sb-br" value="' + esc(x) + '" style="width:auto;margin:0"' + (b.branches.length === 1 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('');
+  $('sb-month').innerHTML = '<option value="">選擇月份</option>' + b.months.map(function(m){ return '<option value="' + esc(m) + '">' + esc(m.slice(0, 4) + ' 年 ' + Number(m.slice(5)) + ' 月') + '</option>'; }).join('');
+  $('sb-branch').innerHTML = (b.branches.length > 1 ? '<option value="">選擇分店</option>' : '') + b.branches.map(function(x){ return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('');
+  $('sb-scope').textContent = b.admin ? '管理員：可操作全部分店。' : '你負責的分店：' + b.branches.join('、');
   $('sb-testFrom').innerHTML = SB_BRANCHES.map(function(x){ return '<option>' + x + '</option>'; }).join('');
-  $('sb-confirm').placeholder = '輸入 ' + sbYyyymm() + ' 確認';
-}
-$('sb-month').onchange = function(){ $('sb-result').innerHTML = ''; $('sb-buildResult').innerHTML = ''; sbNoFinal(''); $('sb-confirm').value = ''; $('sb-confirm').placeholder = '輸入 ' + sbYyyymm() + ' 確認'; };
-/** 沒有核准定稿：清楚顯示，建立與上架按鈕停用 */
-function sbNoFinal(msg){
-  $('sb-noFinal').classList.toggle('hidden', !msg);
-  $('sb-noFinal').innerHTML = msg ? '<b>⛔ ' + esc(msg) + '</b>' : '';
-  $('btnSbBuild').disabled = !!msg; $('btnSbPublish').disabled = !!msg;
 }
 function sbMonthVal(){ return $('sb-month').value || ''; }
+function sbBranchVal(){ return $('sb-branch').value || ''; }
 function sbYm(){ return sbMonthVal(); }
 function sbYyyymm(){ return sbMonthVal().replace('-', ''); }
+/** 不能繼續（沒有定稿、班表沒發佈）：紅框，後面的表單都不顯示 */
+function sbNoFinal(msg){
+  $('sb-status').className = msg ? 'sb-box bad' : 'hidden';
+  $('sb-status').innerHTML = msg ? '<b>⛔ ' + esc(msg) + '</b>' : '';
+  if (msg) { $('sb-preBox').classList.add('hidden'); $('sb-buildBox').classList.add('hidden'); }
+}
+/** 換月份或分店：重新檢查定稿與教練班表 */
+function sbSelect(){
+  SB.chk = null; SB.seq++;
+  $('sb-preList').innerHTML = ''; $('sb-buildResult').innerHTML = ''; $('sb-result').innerHTML = '';
+  $('sb-preBox').classList.add('hidden'); $('sb-buildBox').classList.add('hidden'); sbNoFinal('');
+  $('sb-confirm').value = ''; $('sb-confirm').placeholder = '輸入 ' + (sbYyyymm() || '月份') + ' 確認';
+  var m = sbMonthVal(), br = sbBranchVal(), seq = SB.seq;
+  if (!m || !br) return;
+  $('sb-status').className = 'muted'; $('sb-status').textContent = '檢查 ' + m + ' ' + br + ' 的定稿與教練班表…';
+  call('sbPreCheck', S.token, m, br).then(function(r){ if (seq === SB.seq) sbShowCheck(r); })
+    .catch(function(e){ if (seq === SB.seq) sbNoFinal(e && e.message || String(e)); });
+}
+$('sb-month').onchange = sbSelect;
+$('sb-branch').onchange = sbSelect;
+function sbShowCheck(r){
+  SB.chk = r;
+  if (!r.ok) return sbNoFinal(r.stop);
+  $('sb-status').className = 'hidden'; $('sb-status').innerHTML = '';
+  var n = r.rows.length, sub = r.submitted;
+  $('sb-preInfo').innerHTML = esc(r.month + ' ' + r.branch + '｜定稿第 ' + r.version + ' 版｜教練班表已發佈') + '<br>' +
+    (n ? '因教練休假或不在上班時段，必須異動的課：<b>' + n + ' 堂</b>' : '這個月沒有因教練班表必須異動的課。') +
+    (sub ? '<br>已送出：' + esc(sub.by + '・' + sub.at + '（' + sub.count + ' 項）') + (r.uncovered ? '，<span style="color:#b91c1c">教練班表有變動，還有 ' + r.uncovered + ' 堂要補填</span>' : '') : '') +
+    ((r.warnings || []).length ? '<div class="sb-box warn"><b>⚠ 無法判斷，請自行確認（不用申報）：</b><br>' + r.warnings.map(esc).join('<br>') + '</div>' : '');
+  $('sb-preBox').classList.remove('hidden');
+  $('btnSbPre').classList.toggle('hidden', !n);
+  $('sb-buildBox').classList.toggle('hidden', !!r.uncovered);
+}
+var SB_TYPES = [['STOP', '停課'], ['SUB', '代課'], ['TIME', '改時間'], ['COURSE', '改課程']];
+var SB_WDAY = ['日', '一', '二', '三', '四', '五', '六'];
+$('btnSbPre').onclick = function(){ if (SB.chk && SB.chk.ok) sbRenderPre(SB.chk); };
+/** 依日期分組列出必須異動的課：課程名稱、開始時間、教練（選異動方式前都凍結）＋異動方式 */
+function sbRenderPre(r){
+  var own = r.coaches.filter(function(c){ return c.branch === r.branch; }), other = r.coaches.filter(function(c){ return c.branch !== r.branch; });
+  var h = '<datalist id="sb-dl-coach">' + own.concat(other).map(function(c){ return '<option value="' + esc(c.name) + '" label="' + esc(c.branch || '') + '">'; }).join('') + '</datalist>' +
+    '<datalist id="sb-dl-course">' + r.courses.map(function(c){ return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+    '<div id="sb-preErr"></div>';
+  var day = '';
+  r.rows.forEach(function(x, i){
+    if (x.date !== day) { day = x.date; h += '<div class="sb-day">' + esc(Number(day.slice(5, 7)) + '/' + Number(day.slice(8)) + '（週' + SB_WDAY[new Date(day + 'T00:00:00Z').getUTCDay()] + '）') + '</div>'; }
+    var sv = x.saved || {};
+    h += '<div class="sb-row need" data-i="' + i + '"><div class="sb-why">' + esc(x.reason) + '</div><div class="sb-grid">' +
+      '<label class="sb-wide">課程名稱<input class="sb-course" list="sb-dl-course" value="' + esc(x.course) + '" disabled></label>' +
+      '<label>開始時間<input class="sb-time" inputmode="numeric" maxlength="5" placeholder="19:00" value="' + esc(x.start) + '" disabled></label>' +
+      '<label>上課教練<input class="sb-coach" list="sb-dl-coach" value="' + esc(x.coach) + '" disabled></label>' +
+      '<label class="sb-wide">異動類型<select class="sb-type"><option value="">請選擇</option>' + SB_TYPES.map(function(t){ return '<option value="' + t[0] + '"' + (sv.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></label>' +
+      '</div><div class="sb-err"></div></div>';
+  });
+  h += '<div style="margin-top:12px"><button class="btn ok" id="btnSbPreSend" disabled>確認送出</button> <span class="muted" id="sb-preLeft"></span></div>';
+  $('sb-preList').innerHTML = h;
+  Array.prototype.forEach.call(document.querySelectorAll('#sb-preList .sb-row'), function(el){
+    var x = r.rows[Number(el.dataset.i)], sv = x.saved || {};
+    var sel = el.querySelector('.sb-type');
+    if (sv.type === 'SUB') el.querySelector('.sb-coach').value = sv.newCoach;
+    if (sv.type === 'TIME') el.querySelector('.sb-time').value = sv.newTime;
+    if (sv.type === 'COURSE') el.querySelector('.sb-course').value = sv.newCourse;
+    sbRowMode(el, x, sel.value, !!sv.type);
+    sel.onchange = function(){ sbRowMode(el, x, sel.value, false); sbPreCount(); };
+  });
+  $('btnSbPreSend').onclick = sbPreSend;
+  sbPreCount();
+}
+/** 選了異動類型才解凍對應的欄位：停課＝全部凍結；代課＝教練；改時間＝開始時間；改課程＝課程名稱 */
+function sbRowMode(el, x, type, keep){
+  var c = el.querySelector('.sb-course'), t = el.querySelector('.sb-time'), k = el.querySelector('.sb-coach');
+  if (!keep) { c.value = x.course; t.value = x.start; k.value = x.coach; }
+  c.disabled = type !== 'COURSE'; t.disabled = type !== 'TIME'; k.disabled = type !== 'SUB';
+  if (type === 'SUB' && !keep) { k.value = ''; k.placeholder = '代課教練（原：' + x.coach + '）'; }
+  if (type === 'COURSE' && !keep) { c.value = ''; c.placeholder = '新課程（原：' + x.course + '）'; }
+  el.classList.toggle('need', !type); el.classList.toggle('done', !!type);
+  el.querySelector('.sb-err').textContent = '';
+}
+function sbPreCount(){
+  var all = document.querySelectorAll('#sb-preList .sb-type'), left = Array.prototype.filter.call(all, function(s){ return !s.value; }).length;
+  $('btnSbPreSend').disabled = left > 0;
+  $('sb-preLeft').textContent = left ? '還有 ' + left + ' 堂沒選異動類型' : '共 ' + all.length + ' 堂，都選好了';
+}
+function sbPreSend(){
+  var r = SB.chk, items = {};
+  Array.prototype.forEach.call(document.querySelectorAll('#sb-preList .sb-row'), function(el){
+    var x = r.rows[Number(el.dataset.i)], type = el.querySelector('.sb-type').value;
+    items[x.key] = { type: type, newCoach: type === 'SUB' ? el.querySelector('.sb-coach').value.trim() : '',
+      newTime: type === 'TIME' ? el.querySelector('.sb-time').value.trim().replace('：', ':').replace(/^(\d):/, '0$1:') : '', newCourse: type === 'COURSE' ? el.querySelector('.sb-course').value.trim() : '' };
+  });
+  var btn = $('btnSbPreSend');
+  busy(btn, true);
+  call('sbPreSubmit', S.token, r.month, r.branch, items).then(function(res){
+    Array.prototype.forEach.call(document.querySelectorAll('#sb-preList .sb-err'), function(e){ e.textContent = ''; });
+    if (!res.ok) {
+      res.problems.forEach(function(p){
+        var i = r.rows.findIndex(function(x){ return x.key === p.key; });
+        var el = document.querySelector('#sb-preList .sb-row[data-i="' + i + '"]');
+        if (el) { el.querySelector('.sb-err').textContent += (el.querySelector('.sb-err').textContent ? '；' : '') + p.text.replace(/^.*?：/, ''); el.classList.add('need'); el.classList.remove('done'); }
+      });
+      $('sb-preErr').innerHTML = '<div class="sb-box bad"><b>和教練班表不符，請再修正（' + res.problems.length + ' 項）：</b><br>' + res.problems.map(function(p){ return esc(p.text); }).join('<br>') + '</div>';
+      $('sb-preErr').scrollIntoView({ block: 'center' });
+      return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('#sb-preList .sb-row'), function(el){ el.classList.remove('need'); el.classList.add('done'); });
+    $('sb-preErr').innerHTML = '<div class="sb-box ok"><b>已送出 ' + res.saved + ' 項異動，檢查都符合教練班表。</b>建 17FIT 課表時會直接照這些異動建立。</div>' +
+      ((res.notes || []).length ? '<div class="sb-box warn">' + res.notes.map(function(n){ return esc(n.text); }).join('<br>') + '</div>' : '');
+    flash('已送出預先申報異動', true);
+    return call('sbPreCheck', S.token, r.month, r.branch).then(function(c){ SB.chk = c; sbShowCheck(c); $('sb-buildBox').scrollIntoView({ block: 'start' }); });
+  }).catch(function(e){ flash(e && e.message || String(e)); }).finally(function(){ busy(btn, false); });
+}
 /** 營業日曆的警告（例如缺政府辦公日曆，國定假日會照常建課） */
 function sbCalWarnHtml(ws){
   if (!ws || !ws.length) return '';
@@ -3104,6 +3227,7 @@ function sbBuildText(r){
   return '<div style="margin-top:8px"><b>' + esc(r.target) + '</b>：' + (r.done ? '' : '<span style="color:#b45309">（還沒建完，再按一次會接著建）</span>') +
     '建立 ' + r.created + ' 堂（' + r.ops + ' 組週期課表）' + (r.failed.length ? '、<span style="color:#b91c1c">失敗 ' + r.failed.length + ' 組</span>' : '') +
     (r.missingCount ? '、<span style="color:#b91c1c">讀回少了 ' + r.missingCount + ' 堂</span>' : '') +
+    ((r.preApplied || []).length ? '<br>套用預先申報異動：<br>' + r.preApplied.map(esc).join('<br>') : '') +
     (r.skipDays.length ? '<br>原本就有課、沒有動的日子：' + esc(r.skipDays.map(function(d){ return d.slice(5).replace('-', '/'); }).join('、')) : '') +
     (r.closedDays.length ? '<br>公休沒有建課：' + esc(r.closedDays.map(function(x){ return x.date.slice(5).replace('-', '/') + ' ' + x.reason; }).join('、')) : '') +
     (r.skipped.length ? '<br><span style="color:#b91c1c">沒有建立（請人工處理）：<br>' + r.skipped.map(esc).join('<br>') + '</span>' : '') +
@@ -3124,18 +3248,18 @@ function sbLoop(list, fn, out){
   return next();
 }
 $('btnSbBuild').onclick = function(){
-  var btn = this, ym = sbYm(), list = Array.prototype.filter.call(document.querySelectorAll('.sb-br'), function(x){ return x.checked; }).map(function(x){ return x.value; });
-  if (!list.length) return flash('請勾選要建立的分店', false);
+  var btn = this, ym = sbYm(), list = sbBranchVal() ? [sbBranchVal()] : [];
+  if (!list.length || !ym) return flash('請先選月份和分店', false);
   if ($('sb-confirm').value.trim() !== sbYyyymm()) return flash('請在確認欄輸入月份 ' + sbYyyymm(), false);
-  if (!confirm('確定由機器人建立 ' + ym + ' ' + list.join('、') + ' 的 17FIT 課表？（狀態「終止訂課」，學員看不到）')) return;
+  if (!confirm('確定由機器人建立 ' + ym + ' ' + list.join('、') + ' 的 17FIT 課表？\n可在17Fit上看到課表，但仍未正式上架，尚未開放訂課。')) return;
   busy(btn, true);
   var ack = {};
   sbLoop(list, function(b){ return sbBuildOne(ym, b, {}, ack); }, $('sb-buildResult')).finally(function(){ busy(btn, false); });
 };
 $('btnSbPublish').onclick = function(){
-  var btn = this, ym = sbYm(), list = Array.prototype.filter.call(document.querySelectorAll('.sb-br'), function(x){ return x.checked; }).map(function(x){ return x.value; });
-  if (!list.length) return flash('請勾選要上架的分店', false);
-  if (!confirm('確定上架 ' + ym + ' ' + list.join('、') + ' 所有「終止訂課」的課？上架後學員就看得到、可以預約。')) return;
+  var btn = this, ym = sbYm(), list = sbBranchVal() ? [sbBranchVal()] : [];
+  if (!list.length || !ym) return flash('請先選月份和分店', false);
+  if (!confirm('確定正式上架 ' + ym + ' ' + list.join('、') + ' 的課表、開放訂課？\n上架後學員就看得到、可以預約。')) return;
   busy(btn, true);
   sbLoop(list, function(b){ return call('sbPublish', S.token, ym, b, {}).then(function(r){ return '<div style="margin-top:8px"><b>' + esc(b) + '</b>：上架 ' + r.published + ' 堂' + (r.left ? '，<span style="color:#b91c1c">還有 ' + r.left + ' 堂沒上架</span>' : '') + (r.note ? '（' + esc(r.note) + '）' : '') + '</div>'; }); }, $('sb-buildResult')).finally(function(){ busy(btn, false); });
 };
@@ -3174,12 +3298,12 @@ function sbAutoTest(q){
   p.then(function(h){ out.innerHTML = '<div id="sb-autoDone">' + h + '</div>'; out.scrollIntoView(); }, function(e){ out.innerHTML = '<div id="sb-autoDone" style="color:#b91c1c">' + esc(e && e.message || e) + '</div>'; out.scrollIntoView(); });
 }
 $('btnSbPreview').onclick = function(){
-  var b = this, ym = sbYm();
+  var b = this, ym = sbYm() || (S.boot.me.sb.months || [])[0];
   if (!ym) return flash('請選月份', false);
-  busy(b, true); sbNoFinal('');
+  busy(b, true);
   $('sb-result').innerHTML = '<div class="muted" style="margin-top:10px">讀取 17FIT 和 ' + esc(ym) + ' 定稿中（大約 1～2 分鐘）…</div>';
   call('sbPreview', S.token, ym, { ignoreExisting: $('sb-ignore').checked }).then(function(r){
-      if (r.noFinal) { $('sb-result').innerHTML = ''; sbNoFinal(r.message); return; }
+      if (r.noFinal) { $('sb-result').innerHTML = '<div class="sb-box bad"><b>⛔ ' + esc(r.message) + '</b></div>'; return; }
       $('sb-result').innerHTML = sbRender(r);
     })
     .catch(function(e){ $('sb-result').innerHTML = '<div class="hint" style="color:#b91c1c;margin-top:10px">' + esc(e && e.message || e) + '</div>'; })
