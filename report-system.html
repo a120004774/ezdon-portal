@@ -2479,7 +2479,7 @@ function fmLoadState(){
   }).catch(function(e){ $('fm-state').textContent = e.message; });
 }
 /** 系統維護 → 方案異動：每日排程（下載＋比對＋通知）的執行紀錄（2026-11-24 業主） */
-var FIT_RUN_SRC = { schedule: '排程', manual: '手動' };
+var FIT_RUN_SRC = { schedule: '排程', manual: '手動', retry: '自動補跑' };
 function fitLoadRuns(){
   call('fitListRuns', S.token).then(function(list){
     $('fitRunList').innerHTML = list.map(function(r){
