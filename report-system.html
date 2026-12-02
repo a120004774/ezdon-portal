@@ -1406,7 +1406,7 @@ function manualSteps(t, src){
     case 'CANCEL_BOOKING': return '到學員的預約紀錄，這筆預約按<b>「無條件取消」</b>。正確的課由學員自己預約，系統不幫忙約。';
     case 'TRANSFER': return '① 受讓人<b>結帳 0 元購買同款方案</b>（訂單備註寫「編號 受讓自 轉讓人」）；② 受讓人新方案堂數調成轉讓堂數；③ 受讓人新方案<b>到期日改成轉讓人原方案的到期日</b>；④ 轉讓人轉出的方案<b>「場館扣除」</b>轉出的堂數' + noCancel + '；⑤ 轉讓人沒有剩餘方案時，帳號名稱加註<b>「(已轉讓)」</b>（取消勾選就不加註）。原因欄都寫編號。';
     case 'REFUND': return '到「結帳 → 已結帳」開啟當初購買的<b>訂單</b>按「退費」（現金，原因寫編號，不勾自動開折讓）；<b>刷卡買的方案</b>先退名稱完全相符的「刷卡」方案訂單，不足的再退同一天建立的「客製化團課專班」訂單，一筆一筆退到足額；退費<b>不會</b>自動處理方案，要再到方案<b>「場館扣除」</b>上面帶入的堂數' + noCancel + '；帳號名稱加註<b>「(已退費)」</b>（取消勾選就不加註）。';
-    case 'OFFSET': return '① 新方案結帳時<b>折扣＝上面的折扣金額</b>，折扣原因寫「編號 折抵」，實收＝實際付款金額，<b>只能現金付款</b>，訂單備註寫「編號 購買時使用舊方案折抵，實際付款金額：xxxx」；② 原方案<b>「場館扣除」</b>上面帶入的堂數' + noCancel + '，原因寫編號；③ 活動3 選「是」時，新方案到期日再加 30 天。';
+    case 'OFFSET': return '① 新方案結帳時<b>折扣＝上面的折扣金額</b>，折扣原因寫「編號 折抵」，實收＝實際付款金額，<b>只能現金付款</b>，訂單備註寫「編號 購買時使用舊方案折抵，實際付款金額：xxxx」；② 原方案<b>「場館扣除」</b>上面帶入的堂數（部分折抵＝折抵堂數，其餘堂數留著繼續用）' + noCancel + '，原因寫編號；③ 活動3 選「是」時，新方案到期日再加 30 天。';
     case 'MERGE': return '新方案<b>「場館給予」</b>合併堂數，舊方案<b>「場館扣除」</b>同樣堂數（剩 0 堂），兩筆原因欄都寫編號。';
     case 'UPGRADE': return '① 結帳買新方案的<b>現金</b>品項，<b>折扣＝原方案牌價</b>，實收＝價差，折扣原因和訂單備註寫「編號 活動升級」；② 新方案有效期間改成上面的<b>起始日～到期日</b>；③ 新方案「場館扣除」上面帶入的堂數；④ 原方案「場館扣除」付費剩餘堂數' + noCancel + '。';
   }
@@ -1748,19 +1748,48 @@ function renderFields(){
       var v = Number($('fld-newPrice').value || 0) - Number($('fld-credit').value || 0);
       $('fld-payDiff').value = $('fld-newPrice').value === '' ? '' : Math.max(0, Math.round(v));
     };
-    var runCalc = function(){
+    // 2026-12-02 業主：折抵可以只放棄部分堂數。選好方案時系統帶入「最多可折抵堂數」（付費剩餘），經理可改少；
+    // 輸入時馬上檢查（超過、不是整數、有補課期限的方案不能部分折抵），合規定才重新計算折扣
+    var offQ = $('fld-offsetQty'), offInfo = null, offMsg = null, offTimer = null;
+    if (t === 'OFFSET' && offQ) {
+      offMsg = document.createElement('div'); offMsg.className = 'hint';
+      offQ.parentNode.insertBefore(offMsg, offQ.nextSibling);
+      offQ.step = 1;
+    }
+    var offShow = function(text, bad){ if (offMsg) { offMsg.textContent = text || ''; offMsg.style.color = bad ? '#b91c1c' : ''; } };
+    var offCheck = function(){
+      if (!offInfo) return '';
+      var raw = String(offQ.value || '').trim(), n = Number(raw);
+      if (!raw) return '請填折抵堂數';
+      if (!(n >= 1) || Math.floor(n) !== n) return '折抵堂數要填 1 以上的整數';
+      if (n > offInfo.max) return '折抵堂數最多 ' + offInfo.max + ' 堂（只能折付費剩餘的堂數；贈送、受讓、方案合併進來的堂數不能折抵）';
+      if (!offInfo.partialOk && n !== offInfo.max) return '有補課期限的方案不能部分折抵，只能全部 ' + offInfo.max + ' 堂折抵（照退費條款計算）';
+      return '';
+    };
+    var runCalc = function(keepQty){
       var m = $('fld-member').value.trim(), c = $('fld-contract').value.trim();
       var my = ++calcSeq;
       $('fld-calcAmount').value = ''; $('fld-' + orderKey).value = ''; $('fld-deductQty').value = '';
+      if (t === 'OFFSET' && offQ && keepQty !== true) { offQ.value = ''; offInfo = null; offQ.readOnly = false; offShow(''); }
       if (!m || !c) { $('fld-calcNote').value = ''; $('fld-' + amtKey).value = ''; payDiff(); return; }
       $('fld-calcNote').value = '計算中（到 17Fit 查詢這位會員的方案與購買訂單）…';
       var ad = t === 'REFUND' ? $('fld-applyDate').value : '';
       if (t === 'REFUND' && !ad) { $('fld-calcNote').value = '請先填「實際申請退費日」'; return; }
-      call('planCalc', S.token, t, m, c, ad).then(function(r){
+      var oq = t === 'OFFSET' && offQ && keepQty === true ? offQ.value : '';
+      call('planCalc', S.token, t, m, c, ad, oq, ($('fld-contractId') || {}).value || '').then(function(r){
         if (my !== calcSeq) return;
         var lines = (r.lines || []).slice();
         if (!r.auto) lines.unshift(r.reason || '系統無法計算，請自行填寫。');
         if (r.blocked) { $('fld-calcNote').value = '⛔ ' + r.reason; $('fld-calcAmount').value = ''; $('fld-' + amtKey).value = ''; flash(r.reason, false); return; }
+        if (t === 'OFFSET' && offQ && r.offsetMax !== undefined) {
+          offInfo = { max: Number(r.offsetMax), partialOk: !!r.partialOk };
+          if (keepQty !== true) offQ.value = r.offsetMax;
+          offQ.max = r.offsetMax;
+          offQ.readOnly = !r.partialOk;
+          if (keepQty !== true || !r.error) offShow(r.partialOk ? '最多可折抵 ' + r.offsetMax + ' 堂（付費剩餘；贈送、受讓、方案合併進來的堂數不能折抵）。可以改少，只放棄部分堂數。'
+            : '有補課期限的方案只能全部 ' + r.offsetMax + ' 堂折抵（照退費條款計算），不能部分折抵。', false);
+        }
+        if (r.error) { $('fld-calcNote').value = '⛔ ' + r.error; $('fld-' + amtKey).value = ''; offShow(r.error, true); payDiff(); return; }
         $('fld-calcNote').value = lines.join('\n');
         $('fld-calcAmount').value = r.auto ? r.amount : '';
         if (r.auto) $('fld-' + amtKey).value = r.amount;
@@ -1775,6 +1804,20 @@ function renderFields(){
     };
     $('fld-member').addEventListener('change', runCalc);
     $('fld-contract').addEventListener('change', runCalc);
+    if (t === 'OFFSET' && offQ) offQ.addEventListener('input', function(){
+      clearTimeout(offTimer);
+      if (!offInfo) return; // 系統還沒查到可折抵堂數
+      var bad = offCheck();
+      if (bad) {
+        ++calcSeq; // 作廢還在路上的計算
+        offShow(bad, true); flash(bad, false);
+        $('fld-calcAmount').value = ''; $('fld-' + amtKey).value = ''; $('fld-deductQty').value = '';
+        $('fld-calcNote').value = '⛔ ' + bad; payDiff();
+        return;
+      }
+      offShow('重新計算 ' + offQ.value + ' 堂的折扣…', false);
+      offTimer = setTimeout(function(){ runCalc(true); }, 500);
+    });
     if (t === 'REFUND') {
       // 預設今天，最晚只能選今天；改日期就重新計算
       var td = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -1834,7 +1877,7 @@ function renderFields(){
   }
   if (t === 'OFFSET' || t === 'MERGE') {
     var ocInfo = document.createElement('div'); ocInfo.className = 'hint';
-    ocInfo.innerHTML = t === 'OFFSET' ? '學生自願<b>放棄原方案</b>的權利，換取用折扣購買新方案；原方案訂單<b>不退費</b>，帳號名稱<b>不用</b>加註。新方案<b>只能現金付款</b>，電子合約要簽<b>實際付款金額</b>的特殊金額合約（每堂平均價＝實付 ÷ 堂數，進位）。活動3（基礎課程升乖寶寶）選「是」時，新方案到期日會再延 30 天。' :
+    ocInfo.innerHTML = t === 'OFFSET' ? '學生自願<b>放棄原方案</b>的權利，換取用折扣購買新方案；<b>可以只放棄部分堂數</b>，折扣＝折抵堂數 × 單堂價（只能折付費剩餘的堂數，贈送、受讓、方案合併進來的不能折抵；有補課期限的方案只能全部折抵，照退費條款計算）；原方案訂單<b>不退費</b>，帳號名稱<b>不用</b>加註。新方案<b>只能現金付款</b>，電子合約要簽<b>實際付款金額</b>的特殊金額合約（每堂平均價＝實付 ÷ 堂數，進位）。活動3（基礎課程升乖寶寶）選「是」時，新方案到期日會再延 30 天。' :
       '被合併的舊方案剩餘堂數會全部移到新方案，舊方案剩 0 堂。';
     $('fld-contract').parentNode.insertBefore(ocInfo, $('fld-contract').nextSibling);
   }
