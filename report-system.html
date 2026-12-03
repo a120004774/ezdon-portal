@@ -3171,7 +3171,7 @@ function sbShowCheck(r){
   $('btnSbPre').classList.toggle('hidden', !n);
   $('sb-buildBox').classList.toggle('hidden', !!r.uncovered);
 }
-var SB_TYPES = [['STOP', '停課'], ['SUB', '代課'], ['TIME', '改時間'], ['COURSE', '改課程']];
+var SB_TYPES = [['STOP', '停課'], ['SUB', '代課'], ['TIME', '改時間'], ['COURSE', '改課程'], ['KEEP', '保持不變(特別狀況)']];
 var SB_WDAY = ['日', '一', '二', '三', '四', '五', '六'];
 $('btnSbPre').onclick = function(){ if (SB.chk && SB.chk.ok) sbRenderPre(SB.chk); };
 /** 依日期分組列出必須異動的課：課程名稱、開始時間、教練（選異動方式前都凍結）＋異動方式 */
