@@ -2424,7 +2424,7 @@ function caOpenCase(id){
     $('caBack').onclick = function(){ caShow('cases'); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-act]'), function(btn){
       btn.onclick = function(){ busy(btn, true);
-        call('caAct', S.token, c.caseId, btn.dataset.act, $('caNote').value).then(function(){ flash('已更新', true); caOpenCase(c.caseId); })
+        call('caAct', S.token, c.caseId, btn.dataset.act, $('caNote').value).then(function(){ flash('已更新', true); caShow('cases'); }) // 2026-12-03 業主：處理後直接回案件列表
           .catch(function(e){ flash(e.message); }).finally(function(){ busy(btn, false); }); };
     });
   }).catch(function(e){ flash(e.message); caShow('cases'); });
