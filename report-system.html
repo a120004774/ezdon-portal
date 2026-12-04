@@ -1084,7 +1084,12 @@ function setupPlanPick(def){
     limited: function(p){ return p.limited === true; },
     // 提前或延後啟動方案：有開始日、到期日，而且 17FIT 方案明細沒有任何預約紀錄（讀不到的不列）
     unbooked: function(p){ return !!p.start && !!p.end && p.booked === false; },
-    upgrade: function(p){ return !!p.upCampaign && p.upCampaign === campaignId(); },
+    // 活動3（一般團課方案升乖寶寶，2026-12-04 業主）：只列五種一般團課方案（還有堂數、付費買的）
+    upgrade: function(p){
+      var c = campaignId();
+      if (c === 'A3') return !p.isGift && (p.remaining === '' || Number(p.remaining) > 0) && (S.boot.upA3From || []).indexOf(p.key) >= 0;
+      return !!p.upCampaign && p.upCampaign === c;
+    },
     mergeOld: function(p){ return p.isBaby && Number(p.remaining) > 0 && plans.filter(function(q){ return q.isBaby && q.key === p.key; }).length >= 2; },
     // 2026-11-24 業主：退費不列 0 元贈送、已經沒有堂數的方案；折抵只列還有堂數、付費買的方案
     refund: function(p){ return !p.isGift && p.remaining !== 0; },
@@ -1408,9 +1413,11 @@ function manualSteps(t, src){
     case 'CANCEL_BOOKING': return '到學員的預約紀錄，這筆預約按<b>「無條件取消」</b>。正確的課由學員自己預約，系統不幫忙約。';
     case 'TRANSFER': return '① 受讓人<b>結帳 0 元購買同款方案</b>（訂單備註寫「編號 受讓自 轉讓人」）；② 受讓人新方案堂數調成轉讓堂數；③ 受讓人新方案<b>到期日改成轉讓人原方案的到期日</b>；④ 轉讓人轉出的方案<b>「場館扣除」</b>轉出的堂數' + noCancel + '；⑤ 轉讓人沒有剩餘方案時，帳號名稱加註<b>「(已轉讓)」</b>（取消勾選就不加註）。原因欄都寫編號。';
     case 'REFUND': return '到「結帳 → 已結帳」開啟當初購買的<b>訂單</b>按「退費」（現金，原因寫編號，不勾自動開折讓）；<b>刷卡買的方案</b>先退名稱完全相符的「刷卡」方案訂單，不足的再退同一天建立的「客製化團課專班」訂單，一筆一筆退到足額；退費<b>不會</b>自動處理方案，要再到方案<b>「場館扣除」</b>上面帶入的堂數' + noCancel + '；帳號名稱加註<b>「(已退費)」</b>（取消勾選就不加註）。';
-    case 'OFFSET': return '① 新方案結帳時<b>折扣＝上面的折扣金額</b>，折扣原因寫「編號 折抵」，實收＝實際付款金額，<b>只能現金付款</b>，訂單備註寫「編號 購買時使用舊方案折抵，實際付款金額：xxxx」；② 原方案<b>「場館扣除」</b>上面帶入的堂數（部分折抵＝折抵堂數，其餘堂數留著繼續用）' + noCancel + '，原因寫編號；③ 活動3 選「是」時，新方案到期日再加 30 天。';
+    case 'OFFSET': return '① 新方案結帳時<b>折扣＝上面的折扣金額</b>，折扣原因寫「編號 折抵」，實收＝實際付款金額，<b>只能現金付款</b>，訂單備註寫「編號 購買時使用舊方案折抵，實際付款金額：xxxx」；② 原方案<b>「場館扣除」</b>上面帶入的堂數（部分折抵＝折抵堂數，其餘堂數留著繼續用）' + noCancel + '，原因寫編號。';
     case 'MERGE': return '新方案<b>「場館給予」</b>合併堂數，舊方案<b>「場館扣除」</b>同樣堂數（剩 0 堂），兩筆原因欄都寫編號。';
-    case 'UPGRADE': return '① 結帳買新方案的<b>現金</b>品項，<b>折扣＝原方案牌價</b>，實收＝價差，折扣原因和訂單備註寫「編號 活動升級」；② 新方案有效期間改成上面的<b>起始日～到期日</b>；③ 新方案「場館扣除」上面帶入的堂數；④ 原方案「場館扣除」付費剩餘堂數' + noCancel + '。';
+    case 'UPGRADE':
+      if (src && src === upA3Label()) return '① 新方案結帳時<b>折扣＝上面的折扣金額</b>，折扣原因寫「編號 活動3」，實收＝實際付款金額，<b>只能現金付款</b>，訂單備註寫「編號 購買時使用舊方案折抵，實際付款金額：xxxx」；② 原方案<b>「場館扣除」</b>上面帶入的堂數' + noCancel + '，原因寫「編號 活動3」；③ 新方案<b>到期日再加 30 天</b>，原因寫「編號 活動3」。';
+      return '① 結帳買新方案的<b>現金</b>品項，<b>折扣＝原方案牌價</b>，實收＝價差，折扣原因和訂單備註寫「編號 活動升級」；② 新方案有效期間改成上面的<b>起始日～到期日</b>；③ 新方案「場館扣除」上面帶入的堂數；④ 原方案「場館扣除」付費剩餘堂數' + noCancel + '。';
   }
   return '';
 }
@@ -1418,8 +1425,9 @@ function manualSteps(t, src){
 function robotDoes(t){ var r = S.boot.robot || {}; return r.mode === 'on' && (r.types || []).indexOf(t) >= 0; }
 /** 表單最下方的註解（2026-11-24 業主：機器人啟用後以機器人為主，自己操作的做法收起來） */
 function renderHint(){
-  var t = $('f-type').value, def = S.boot.types[t], src = $('fld-source') ? $('fld-source').value : '', h = '';
+  var t = $('f-type').value, def = S.boot.types[t], h = '';
   if (!def) return;
+  var swEl = $('fld-' + (def.switchKey || 'source')), src = swEl ? swEl.value : ''; // 活動升級：依活動（活動3 照折抵）
   if (t === 'BR_REFERRAL') h = '轉介通知不需要在 17Fit 操作。新客成交後送「一般贈課」（來源選 BR轉介）時，<b>要引用這筆轉介通知的編號</b>；BR 只贈介紹人，同一筆轉介只能贈送一次。';
   else if (t === 'GROUP_CHANGE') {
     var gct = $('fld-changeType') ? $('fld-changeType').value : '';
@@ -1445,9 +1453,19 @@ function renderHint(){
     src === 'BR轉介' ? '<br>BR 贈課只給介紹人，一筆轉介通知只能贈送一次（贈課或展延擇一）。私人教練課只在新客買私人教練課、介紹人也有私人教練課時才送。' : '';
   $('f-hint').innerHTML = h;
 }
+/** 活動升級的活動3（一般團課方案升乖寶寶，2026-12-04 業主）：類型還是活動升級，欄位、計算照折抵升級 */
+function upA3Label(){ var c = (S.boot.upCampaigns || []).filter(function(x){ return x.id === 'A3'; })[0]; return c ? c.label : ''; }
+function upA3Now(){ return $('f-type').value === 'UPGRADE' && !!$('fld-campaign') && !!upA3Label() && $('fld-campaign').value === upA3Label(); }
+/** 折抵的新方案清單：不列 0 元贈送、單堂付費、體驗方案；活動3 只列運動乖寶寶現金品項 */
+function offsetNewList(a3){
+  var dlo = $('dl-offset-new');
+  if (!dlo) return;
+  dlo.innerHTML = (S.boot.contracts || []).filter(function(c){ return !/贈課|贈送|單堂|體驗/.test(c) && (!a3 || (/運動乖寶寶/.test(c) && !/刷卡/.test(c))); }).map(function(c){ return '<option value="' + esc(c) + '">'; }).join('');
+}
 function renderFields(){
   S.mpCache = {}; S.tdCache = {}; // 換表單就重新到 17Fit 讀（剛買的方案才看得到）
   var def = S.boot.types[$('f-type').value];
+  var keepCampaign = S.keepCampaign; S.keepCampaign = null; // 活動升級換成／換掉活動3 時重畫表單，活動保留
   // 2026-11-23 業主：只有展延(請假)要附件（請假證明，必附），其他類別不顯示附件欄
   $('f-attach').style.display = def && def.attachRequired ? '' : 'none';
   if (!(def && def.attachRequired)) { S.files = []; $('f-files').value = ''; $('f-thumbs').innerHTML = ''; }
@@ -1483,6 +1501,16 @@ function renderFields(){
     if (f.more) return '<div class="fmore" data-more="' + f.more + '" style="display:none"><label>' + esc(f.label) + '</label>' + input + '</div>';
     return '<label><span id="lbl-' + id + '">' + esc(f.label) + '</span>' + req + '</label>' + input;
   }).join('');
+  if (keepCampaign && $('fld-campaign')) { $('fld-campaign').value = keepCampaign; renderHint(); }
+  var a3 = upA3Now();
+  if (a3) {
+    // 活動3：新方案是任一運動乖寶寶現金品項（從清單選），定價系統帶入、查不到可以自己填
+    var ncSel = $('fld-newContract'), ncIn = document.createElement('input');
+    ncIn.id = 'fld-newContract'; ncIn.placeholder = '從清單選擇運動乖寶寶方案（現金品項）';
+    ncSel.parentNode.replaceChild(ncIn, ncSel);
+    $('fld-newPrice').readOnly = false;
+    if ($('fld-oldOrderNo')) $('fld-oldOrderNo').readOnly = false;
+  }
   var mores = document.querySelectorAll('#f-fields .fmore');
   if (mores.length) {
     var moreShown = 1, moreMax = 0;
@@ -1576,14 +1604,14 @@ function renderFields(){
   if ($('f-type').value === 'CANCEL_BOOKING') setupBookings();
   if ($('f-type').value === 'GROUP_CHANGE') setupGroupChange();
   // 2026-11-24 業主：折抵的新方案不能是 0 元贈送、單堂付費、體驗方案
-  if ($('f-type').value === 'OFFSET' && $('fld-newContract')) {
+  if (($('f-type').value === 'OFFSET' || a3) && $('fld-newContract')) {
     var dlo = $('dl-offset-new');
     if (!dlo) { dlo = document.createElement('datalist'); dlo.id = 'dl-offset-new'; document.body.appendChild(dlo); }
-    dlo.innerHTML = (S.boot.contracts || []).filter(function(c){ return !/贈課|贈送|單堂|體驗/.test(c); }).map(function(c){ return '<option value="' + esc(c) + '">'; }).join('');
+    offsetNewList(a3);
     $('fld-newContract').setAttribute('list', 'dl-offset-new');
   }
   // 自動計算
-  var t = $('f-type').value;
+  var t = $('f-type').value, off = t === 'OFFSET' || a3; // off：照折抵升級計算（含活動升級的活動3）
   if (t === 'EXTEND') {
     // 2026-11-23 業主：展延對象就是介紹人（不用選）；新到期日預設原到期日後 30 天（可改）
     $('fld-source').value = 'BR轉介';
@@ -1742,18 +1770,18 @@ function renderFields(){
     ['fld-member', 'fld-dealContract', 'fld-source'].forEach(function(id){ $(id).addEventListener('change', tdId); });
     $('fld-source').addEventListener('change', renderHint);
   }
-  if (t === 'REFUND' || t === 'OFFSET') {
+  if (t === 'REFUND' || off) {
     // 2026-11-22 業主：選好會員與方案後，系統到 17Fit 查資料自動計算退費／可折抵金額並寫出算法；經理可改，但要寫原因
-    var amtKey = t === 'OFFSET' ? 'credit' : 'refund', orderKey = t === 'OFFSET' ? 'oldOrderNo' : 'orderNo', calcSeq = 0;
+    var amtKey = off ? 'credit' : 'refund', orderKey = off ? 'oldOrderNo' : 'orderNo', calcSeq = 0;
     var payDiff = function(){
-      if (t !== 'OFFSET') return;
+      if (!off) return;
       var v = Number($('fld-newPrice').value || 0) - Number($('fld-credit').value || 0);
       $('fld-payDiff').value = $('fld-newPrice').value === '' ? '' : Math.max(0, Math.round(v));
     };
     // 2026-12-02 業主：折抵可以只放棄部分堂數。選好方案時系統帶入「最多可折抵堂數」（付費剩餘），經理可改少；
     // 輸入時馬上檢查（超過、不是整數、有補課期限的方案不能部分折抵），合規定才重新計算折扣
     var offQ = $('fld-offsetQty'), offInfo = null, offMsg = null, offTimer = null;
-    if (t === 'OFFSET' && offQ) {
+    if (off && offQ) {
       offMsg = document.createElement('div'); offMsg.className = 'hint';
       offQ.parentNode.insertBefore(offMsg, offQ.nextSibling);
       offQ.step = 1;
@@ -1772,18 +1800,18 @@ function renderFields(){
       var m = $('fld-member').value.trim(), c = $('fld-contract').value.trim();
       var my = ++calcSeq;
       $('fld-calcAmount').value = ''; $('fld-' + orderKey).value = ''; $('fld-deductQty').value = '';
-      if (t === 'OFFSET' && offQ && keepQty !== true) { offQ.value = ''; offInfo = null; offQ.readOnly = false; offShow(''); }
+      if (off && offQ && keepQty !== true) { offQ.value = ''; offInfo = null; offQ.readOnly = false; offShow(''); }
       if (!m || !c) { $('fld-calcNote').value = ''; $('fld-' + amtKey).value = ''; payDiff(); return; }
       $('fld-calcNote').value = '計算中（到 17Fit 查詢這位會員的方案與購買訂單）…';
       var ad = t === 'REFUND' ? $('fld-applyDate').value : '';
       if (t === 'REFUND' && !ad) { $('fld-calcNote').value = '請先填「實際申請退費日」'; return; }
-      var oq = t === 'OFFSET' && offQ && keepQty === true ? offQ.value : '';
-      call('planCalc', S.token, t, m, c, ad, oq, ($('fld-contractId') || {}).value || '').then(function(r){
+      var oq = off && offQ && keepQty === true ? offQ.value : '';
+      call('planCalc', S.token, off ? 'OFFSET' : t, m, c, ad, oq, ($('fld-contractId') || {}).value || '').then(function(r){
         if (my !== calcSeq) return;
         var lines = (r.lines || []).slice();
         if (!r.auto) lines.unshift(r.reason || '系統無法計算，請自行填寫。');
         if (r.blocked) { $('fld-calcNote').value = '⛔ ' + r.reason; $('fld-calcAmount').value = ''; $('fld-' + amtKey).value = ''; flash(r.reason, false); return; }
-        if (t === 'OFFSET' && offQ && r.offsetMax !== undefined) {
+        if (off && offQ && r.offsetMax !== undefined) {
           offInfo = { max: Number(r.offsetMax), partialOk: !!r.partialOk };
           if (keepQty !== true) offQ.value = r.offsetMax;
           offQ.max = r.offsetMax;
@@ -1806,7 +1834,7 @@ function renderFields(){
     };
     $('fld-member').addEventListener('change', runCalc);
     $('fld-contract').addEventListener('change', runCalc);
-    if (t === 'OFFSET' && offQ) offQ.addEventListener('input', function(){
+    if (off && offQ) offQ.addEventListener('input', function(){
       clearTimeout(offTimer);
       if (!offInfo) return; // 系統還沒查到可折抵堂數
       var bad = offCheck();
@@ -1827,7 +1855,7 @@ function renderFields(){
       if (!$('fld-applyDate').value) $('fld-applyDate').value = td;
       $('fld-applyDate').addEventListener('change', runCalc);
     }
-    if (t === 'OFFSET') {
+    if (off) {
       $('fld-newPrice').addEventListener('input', payDiff); $('fld-credit').addEventListener('input', payDiff);
       // 2026-11-23 業主：選了新方案後，系統帶入新方案定價（17Fit 商品清單）並算出實際付款金額
       var prSeq = 0, prMsg = document.createElement('div'); prMsg.className = 'hint';
@@ -1879,11 +1907,22 @@ function renderFields(){
   }
   if (t === 'OFFSET' || t === 'MERGE') {
     var ocInfo = document.createElement('div'); ocInfo.className = 'hint';
-    ocInfo.innerHTML = t === 'OFFSET' ? '學生自願<b>放棄原方案</b>的權利，換取用折扣購買新方案；<b>可以只放棄部分堂數</b>，折扣＝折抵堂數 × 單堂價（只能折付費剩餘的堂數，贈送、受讓、方案合併進來的不能折抵；有補課期限的方案只能全部折抵，照退費條款計算）；原方案訂單<b>不退費</b>，帳號名稱<b>不用</b>加註。新方案<b>只能現金付款</b>，電子合約要簽<b>實際付款金額</b>的特殊金額合約（每堂平均價＝實付 ÷ 堂數，進位）。活動3（基礎課程升乖寶寶）選「是」時，新方案到期日會再延 30 天。' :
+    ocInfo.innerHTML = t === 'OFFSET' ? '學生自願<b>放棄原方案</b>的權利，換取用折扣購買新方案；<b>可以只放棄部分堂數</b>，折扣＝折抵堂數 × 單堂價（只能折付費剩餘的堂數，贈送、受讓、乖寶寶續約合併進來的不能折抵；有補課期限的方案只能全部折抵，照退費條款計算）；原方案訂單<b>不退費</b>，帳號名稱<b>不用</b>加註。新方案<b>只能現金付款</b>，電子合約要簽<b>實際付款金額</b>的特殊金額合約（每堂平均價＝實付 ÷ 堂數，進位）。' :
       '被合併的舊方案剩餘堂數會全部移到新方案，舊方案剩 0 堂。';
     $('fld-contract').parentNode.insertBefore(ocInfo, $('fld-contract').nextSibling);
   }
   if (t === 'UPGRADE') {
+    // 換成／換掉活動3 時欄位不同：重畫表單（活動保留）
+    $('fld-campaign').addEventListener('change', function(){ if (upA3Now() !== a3) { S.keepCampaign = $('fld-campaign').value; renderFields(); } });
+  }
+  if (t === 'UPGRADE' && a3) {
+    var a3Info = document.createElement('div'); a3Info.className = 'hint';
+    a3Info.innerHTML = '<b>活動3：一般團課方案升乖寶寶</b>：照折抵升級的算法，學生放棄原方案的堂數換新方案折扣（折扣＝折抵堂數 × 單堂價），原方案訂單<b>不退費</b>；' +
+      '新方案只能選<b>運動乖寶寶現金品項</b>、只能現金付款，<b>新方案到期日另外加 ' + 30 + ' 天</b>。要簽<b>折抵申請書</b>（教練在電子簽署系統輸入編號產生），電子合約簽<b>實際付款金額</b>的特殊金額合約。<br>原方案只限：' +
+      (S.boot.upA3From || []).map(esc).join('、') + '。';
+    $('fld-contract').parentNode.insertBefore(a3Info, $('fld-contract').nextSibling);
+  }
+  if (t === 'UPGRADE' && !a3) {
     // 活動升級（2026-11-22 業主）：選好會員、活動、原方案、新方案後，系統到 17Fit 查原方案，帶入價差、起訖日與兩邊要扣的堂數（都不能改）
     var upSeq = 0, upKeys = ['oldOrderNo', 'oldStart', 'oldEnd', 'oldDeduct', 'newPrice', 'discount', 'priceDiff', 'newStart', 'newEnd', 'newDeduct'];
     var runUp = function(){
@@ -1959,7 +1998,7 @@ function seqShortLabel(f){ return String(f.label || f.key).split('（')[0]; }
 function seqRefresh(){
   var t = $('f-type').value, def = S.boot && S.boot.types[t];
   if (!def) return;
-  var frz = SEQ_FREEZE[t] || [], block = '', lastShown = '';
+  var frz = SEQ_FREEZE[upA3Now() ? 'OFFSET' : t] || [], block = '', lastShown = '';
   def.fields.forEach(function(f){
     var el = $('fld-' + f.key);
     if (!el) return;
@@ -1993,7 +2032,7 @@ function seqRefresh(){
   if ($('bk-picks')) Array.prototype.forEach.call($('bk-picks').querySelectorAll('button'), function(b){ b.disabled = $('fld-course').disabled; });
 }
 function setupSequence(def){
-  var t = $('f-type').value, frz = SEQ_FREEZE[t] || [];
+  var t = $('f-type').value, frz = SEQ_FREEZE[upA3Now() ? 'OFFSET' : t] || [];
   def.fields.forEach(function(f){
     var el = $('fld-' + f.key);
     if (!el) return;
