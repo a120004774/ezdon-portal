@@ -1758,14 +1758,18 @@ function renderFields(){
       offQ.parentNode.insertBefore(offMsg, offQ.nextSibling);
       offQ.step = 1;
     }
+    // 2026-12-05 業主：填了「修改原因」就可以修改折抵堂數（超過系統上限或有補課期限的方案只折部分），機器人照填的堂數扣
+    var offOver = function(){ var o = $('fld-overrideReason'); return !!(o && String(o.value || '').trim()); };
     var offShow = function(text, bad){ if (offMsg) { offMsg.textContent = text || ''; offMsg.style.color = bad ? '#b91c1c' : ''; } };
     var offCheck = function(){
       if (!offInfo) return '';
       var raw = String(offQ.value || '').trim(), n = Number(raw);
       if (!raw) return '請填折抵堂數';
       if (!(n >= 1) || Math.floor(n) !== n) return '折抵堂數要填 1 以上的整數';
-      if (n > offInfo.max) return '折抵堂數最多 ' + offInfo.max + ' 堂（只能折付費剩餘的堂數；贈送、受讓、方案合併進來的堂數不能折抵）';
-      if (!offInfo.partialOk && n !== offInfo.max) return '有補課期限的方案不能部分折抵，只能全部 ' + offInfo.max + ' 堂折抵（照退費條款計算）';
+      if (offInfo.remaining !== undefined && n > offInfo.remaining) return '折抵堂數不能超過原方案剩餘的 ' + offInfo.remaining + ' 堂';
+      if (offOver()) return '';
+      if (n > offInfo.max) return '折抵堂數最多 ' + offInfo.max + ' 堂（只能折付費剩餘的堂數；贈送、受讓、方案合併進來的堂數不能折抵）；確定要折更多，請先填「修改原因」';
+      if (!offInfo.partialOk && n !== offInfo.max) return '有補課期限的方案不能部分折抵，只能全部 ' + offInfo.max + ' 堂折抵（照退費條款計算）；確定要改，請先填「修改原因」';
       return '';
     };
     var runCalc = function(keepQty){
@@ -1778,18 +1782,19 @@ function renderFields(){
       var ad = t === 'REFUND' ? $('fld-applyDate').value : '';
       if (t === 'REFUND' && !ad) { $('fld-calcNote').value = '請先填「實際申請退費日」'; return; }
       var oq = t === 'OFFSET' && offQ && keepQty === true ? offQ.value : '';
-      call('planCalc', S.token, t, m, c, ad, oq, ($('fld-contractId') || {}).value || '').then(function(r){
+      call('planCalc', S.token, t, m, c, ad, oq, ($('fld-contractId') || {}).value || '', t === 'OFFSET' && offOver()).then(function(r){
         if (my !== calcSeq) return;
         var lines = (r.lines || []).slice();
         if (!r.auto) lines.unshift(r.reason || '系統無法計算，請自行填寫。');
         if (r.blocked) { $('fld-calcNote').value = '⛔ ' + r.reason; $('fld-calcAmount').value = ''; $('fld-' + amtKey).value = ''; flash(r.reason, false); return; }
         if (t === 'OFFSET' && offQ && r.offsetMax !== undefined) {
-          offInfo = { max: Number(r.offsetMax), partialOk: !!r.partialOk };
+          offInfo = { max: Number(r.offsetMax), partialOk: !!r.partialOk, remaining: r.remaining === undefined ? undefined : Number(r.remaining) };
           if (keepQty !== true) offQ.value = r.offsetMax;
-          offQ.max = r.offsetMax;
-          offQ.readOnly = !r.partialOk;
+          offQ.max = offInfo.remaining !== undefined ? offInfo.remaining : r.offsetMax;
+          offQ.readOnly = false;
           if (keepQty !== true || !r.error) offShow(r.partialOk ? '最多可折抵 ' + r.offsetMax + ' 堂（付費剩餘；贈送、受讓、方案合併進來的堂數不能折抵）。可以改少，只放棄部分堂數。'
             : '有補課期限的方案只能全部 ' + r.offsetMax + ' 堂折抵（照退費條款計算），不能部分折抵。', false);
+          if (r.over) offShow('經理修改折抵堂數為 ' + offQ.value + ' 堂（系統算的可折抵是 ' + r.offsetMax + ' 堂），機器人會照這個堂數場館扣除；折扣金額請自行填寫。', false);
         }
         if (r.error) { $('fld-calcNote').value = '⛔ ' + r.error; $('fld-' + amtKey).value = ''; offShow(r.error, true); payDiff(); return; }
         $('fld-calcNote').value = lines.join('\n');
@@ -1819,6 +1824,11 @@ function renderFields(){
       }
       offShow('重新計算 ' + offQ.value + ' 堂的折扣…', false);
       offTimer = setTimeout(function(){ runCalc(true); }, 500);
+    });
+    // 填寫或清掉修改原因：折抵堂數重新檢查、重新計算
+    if (t === 'OFFSET' && offQ && $('fld-overrideReason')) $('fld-overrideReason').addEventListener('change', function(){
+      if (!offInfo || !String(offQ.value || '').trim()) return;
+      offQ.dispatchEvent(new Event('input'));
     });
     if (t === 'REFUND') {
       // 預設今天，最晚只能選今天；改日期就重新計算
