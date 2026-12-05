@@ -411,6 +411,14 @@
         <div class="muted" id="at-info"></div>
       </div>
       <div id="atList"></div>
+      <div class="card">
+        <h2>補預約（上課隔天以後才補登）</h2>
+        <p class="muted">比對 17FIT 方案紀錄的扣堂時間（＝建立預約的時間）和上課時間，上課隔天以後才建立的預約列在這裡，私教課和團課都查；當天事後補登的不列。每天 11:00 自動檢查前 31 天的課（到「系統維護 → 出席狀態確認」開關），有新的補預約發 LINE 群組（和合約稽核、方案異動稽核同一個群組）。「立即檢查」不發 LINE。</p>
+        <div class="row"><div><label>顯示</label><select id="lq-status"><option value="">未結案</option><option value="ALL">全部</option></select></div></div>
+        <div class="row" style="margin-top:10px"><button class="btn sec" id="btnLbQuery">查詢</button><button class="btn" id="btnLbRun">立即檢查（不發送）</button></div>
+        <div class="muted" id="lb-info"></div>
+      </div>
+      <div id="lbList"></div>
     </div>
     <div id="ca-va" class="ca-pane hidden">
       <div class="card">
@@ -613,6 +621,16 @@
         </div>
         <div class="muted" id="at-info"></div>
         <div style="margin-top:10px"><button class="btn sec" id="btnAtSave">儲存設定</button></div>
+      </div>
+      <div class="card">
+        <h2>補預約稽核設定</h2>
+        <p class="muted">每天 11:00 檢查前幾天（到昨天）的私教課與團課，預約建立時間在上課隔天以後的列為補預約，有新的就發 LINE 群組（和合約稽核、方案異動稽核同一個群組，學員姓名遮蔽）。只讀 17FIT，不改任何資料。</p>
+        <div class="row">
+          <div><label>狀態</label><select id="lb-mode"><option value="off">關閉</option><option value="on">開啟（通知群組）</option></select></div>
+          <div><label>檢查前幾天（1～62）</label><input type="number" id="lb-days" min="1" max="62"></div>
+        </div>
+        <div class="muted" id="lb-sysinfo"></div>
+        <div style="margin-top:10px"><button class="btn sec" id="btnLbSave">儲存設定</button></div>
       </div>
       <h2>執行紀錄</h2>
       <div id="atLogList"></div>
@@ -2425,7 +2443,7 @@ function caShow(p){
   Array.prototype.forEach.call($('caSeg').children, function(btn){ btn.classList.toggle('on', btn.dataset.p === p || (p === 'detail' && btn.dataset.p === 'cases')); });
   if (p === 'cases') caLoadCases();
   if (p === 'fit') loadFit();
-  if (p === 'att') { attLoadState(); attLoadCases(); }
+  if (p === 'att') { attLoadState(); attLoadCases(); lbLoadCases(); }
   if (p === 'gc') gcLoad();
   if (p === 'va') { vaLoadView(); vaLoadCases(); }
 }
@@ -2558,7 +2576,7 @@ function sysShow(p){
     if (vc) { vc.classList.remove('hidden'); loadCoach(); }
   }
   if (p === 'gc') gcLoadSys();
-  if (p === 'att') { attLoad(); attLoadLog(); }
+  if (p === 'att') { attLoad(); attLoadLog(); lbLoadSys(); }
   if (p === 'va') vaLoadSys();
   if (p === 'sched') ssLoad();
 }
@@ -2681,6 +2699,47 @@ function attLoadCases(){
   }).catch(function(e){ flash(e.message); });
 }
 $('btnAtQuery').onclick = attLoadCases;
+
+/* 補預約（上課隔天以後才補登） */
+function lbRunText(r){
+  if (!r) return '尚未執行';
+  return (r.startedAt ? r.startedAt + '｜' : '') + '檢查 ' + r.startDay + '～' + r.day + '｜預約 ' + r.bookings + ' 筆、這次查建立時間 ' + r.checked + ' 筆' +
+    (Number(r.left) ? '、還有 ' + r.left + ' 筆下次再查' : '') + '｜新發現補預約 ' + r.found + ' 筆' + (Number(r.sent) ? '（已通知群組）' : '') + (r.ok === 'N' || r.ok === false ? '｜失敗：' + r.error : '');
+}
+function lbLoadCases(){
+  call('lbList', S.token, { status: $('lq-status').value }).then(function(r){
+    $('lb-info').textContent = '共 ' + r.total + ' 筆' + (r.total > r.rows.length ? '（只列前 ' + r.rows.length + ' 筆）' : '') + '｜最近一次檢查：' + lbRunText(r.lastRun);
+    $('lbList').innerHTML = r.rows.map(function(x, i){
+      return '<div class="card"><span class="badge b-warn">晚 ' + esc(x.daysLate) + ' 天</span><span class="badge">' + esc(x.kind) + '</span>' +
+        (x.caseStatus === 'CLOSED' ? '<span class="badge b-ok">已結案</span>' : '') + ' <b>' + esc(x.coach) + '｜' + esc(x.day.slice(5).replace('-', '/')) + ' ' + esc(x.time) + ' ' + esc(x.item) + '</b>' +
+        '<div class="kv">' + esc([x.customer, x.contract].filter(String).join('｜')) + '</div>' +
+        '<div class="kv muted">建立預約：' + esc(x.bookedAt) + '｜發現：' + esc(x.firstSeenAt) + '｜17FIT 預約編號 ' + esc(x.key) + '</div>' +
+        (x.handlerNote ? '<div class="kv muted">處理：' + esc(x.handler) + '｜' + esc(x.handlerNote) + '</div>' : '') +
+        '<div style="margin-top:6px"><button class="btn sec" data-lb="' + i + '">' + (x.caseStatus === 'CLOSED' ? '重新開啟' : '結案') + '</button></div></div>';
+    }).join('') || '<p class="muted">沒有符合的案件</p>';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lb]'), function(btn){
+      btn.onclick = function(){ var x = r.rows[Number(btn.dataset.lb)], close = x.caseStatus !== 'CLOSED';
+        var note = close ? prompt('結案說明（例如：已和教練確認原因）') : '';
+        if (close && !note) return;
+        busy(btn, true);
+        call('lbSetStatus', S.token, x.key, close, note).then(function(){ flash(close ? '已結案' : '已重新開啟', true); lbLoadCases(); })
+          .catch(function(e){ flash(e.message); }).finally(function(){ busy(btn, false); }); };
+    });
+  }).catch(function(e){ flash(e.message); });
+}
+$('btnLbQuery').onclick = lbLoadCases;
+$('btnLbRun').onclick = function(){ var b = this; busy(b, true); flash('讀取 17FIT 中（第一次約 4～5 分鐘，之後約 1 分鐘）…', true);
+  call('lbRunNow', S.token, '', false).then(function(r){ flash(lbRunText(r), r.ok); lbLoadCases(); })
+    .catch(function(e){ flash(e.message); }).finally(function(){ busy(b, false); }); };
+function lbLoadSys(){
+  call('lbGetSettings', S.token).then(function(s){
+    $('lb-mode').value = s.LB_NOTIFY; $('lb-days').value = s.LB_DAYS;
+    $('lb-sysinfo').textContent = '每日排程：' + (s.triggerOn ? '已建立' : '未建立（開啟後自動建立）');
+  }).catch(function(e){ flash(e.message); });
+}
+$('btnLbSave').onclick = function(){ var b = this; busy(b, true);
+  call('lbSaveSettings', S.token, { LB_NOTIFY: $('lb-mode').value, LB_DAYS: $('lb-days').value })
+    .then(function(){ flash('已儲存', true); lbLoadSys(); }).catch(function(e){ flash(e.message); }).finally(function(){ busy(b, false); }); };
 
 /* ===== 監視器影像稽核 ===== */
 var VA_BADGE = { BAD:'b-bad', CHECK:'b-warn', UNSURE:'b-info' };
