@@ -2704,7 +2704,7 @@ $('btnAtQuery').onclick = attLoadCases;
 function lbRunText(r){
   if (!r) return '尚未執行';
   return (r.startedAt ? r.startedAt + '｜' : '') + '檢查 ' + r.startDay + '～' + r.day + '｜預約 ' + r.bookings + ' 筆、這次查建立時間 ' + r.checked + ' 筆' +
-    (Number(r.left) ? '、還有 ' + r.left + ' 筆下次再查' : '') + '｜新發現補預約 ' + r.found + ' 筆' + (Number(r.sent) ? '（已通知群組）' : '') + (r.ok === 'N' || r.ok === false ? '｜失敗：' + r.error : '');
+    (Number(r.left) ? '、還有 ' + r.left + ' 筆下次再查' : '') + (Number(r.classesLeft) ? '、團課名單還有 ' + r.classesLeft + ' 堂下次再讀' : '') + '｜新發現補預約 ' + r.found + ' 筆' + (Number(r.sent) ? '（已通知群組）' : '') + (r.ok === 'N' || r.ok === false ? '｜失敗：' + r.error : '');
 }
 function lbLoadCases(){
   call('lbList', S.token, { status: $('lq-status').value }).then(function(r){
