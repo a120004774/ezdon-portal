@@ -418,7 +418,7 @@
       <div id="atList"></div>
       <div class="card">
         <h2>補預約（上課隔天以後才補登）</h2>
-        <p class="muted">用 17FIT「報表 → 客戶方案使用紀錄」（行為：預約）比對每筆預約的建立時間和上課時間，上課隔天以後才建立的列在這裡，私教課和團課都查；當天事後補登的不列。每天 11:00 自動檢查昨天（含前幾天）新建立的預約（到「系統維護 → 出席狀態確認」開關），有新的補預約發 LINE 群組（和合約稽核、方案異動稽核同一個群組）。「立即檢查」不發 LINE。沒有扣方案的預約（例如單堂付費）查不到。</p>
+        <p class="muted">用 17FIT「報表 → 客戶方案使用紀錄」（行為：預約）比對每筆預約的建立時間和上課時間，上課隔天以後才建立的列在這裡，私教課和團課都查；當天事後補登的不列。每天 11:00 自動檢查昨天（含前幾天）新建立的預約（到「系統維護 → 出席狀態確認」開關），有新的補預約發 LINE 群組（和合約稽核、方案異動稽核同一個群組），另外用 Nancy 一對一通知該堂課的教練（和出席狀態確認相同的管道與開關，找不到 LINE 的教練列給老闆）。「立即檢查」不發 LINE。沒有扣方案的預約（例如單堂付費）查不到。</p>
         <div class="row"><div><label>顯示</label><select id="lq-status"><option value="">未結案</option><option value="ALL">全部</option></select></div></div>
         <div class="row" style="margin-top:10px"><button class="btn sec" id="btnLbQuery">查詢</button><button class="btn ca-admin" id="btnLbRun">立即檢查（不發送）</button></div>
         <div class="muted" id="lb-info"></div>
@@ -629,7 +629,7 @@
       </div>
       <div class="card">
         <h2>補預約稽核設定</h2>
-        <p class="muted">每天 11:00 讀 17FIT「客戶方案使用紀錄」裡最近幾天（到昨天）新建立的預約，上課日期比建立日期早的（隔天以後才補）列為補預約，有新的就發 LINE 群組（和合約稽核、方案異動稽核同一個群組，學員姓名遮蔽）。回頭多查幾天是為了排程某天沒跑也補得到，已列過的不重複通知。只讀 17FIT，不改任何資料。</p>
+        <p class="muted">每天 11:00 讀 17FIT「客戶方案使用紀錄」裡最近幾天（到昨天）新建立的預約，上課日期比建立日期早的（隔天以後才補）列為補預約，有新的就發 LINE 群組（和合約稽核、方案異動稽核同一個群組，學員姓名遮蔽），並用 Nancy 一對一通知該堂課的教練（跟著上面出席狀態確認的「通知」設定：開啟＝發給教練、測試＝發給老闆、關閉＝不發）。教練從當天該分店的課表對出來。回頭多查幾天是為了排程某天沒跑也補得到，已列過的不重複通知。只讀 17FIT，不改任何資料。</p>
         <div class="row">
           <div><label>狀態</label><select id="lb-mode"><option value="off">關閉</option><option value="on">開啟（通知群組）</option></select></div>
           <div><label>每天回頭查幾天建立的預約（1～31）</label><input type="number" id="lb-days" min="1" max="31"></div>
