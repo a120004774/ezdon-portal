@@ -128,6 +128,10 @@
   main{max-width:920px;margin:0 auto;padding:12px 16px 80px}
   nav{display:flex;overflow-x:auto;padding:0 max(16px,calc((100% - 888px) / 2));background:rgba(244,246,248,.97);border-bottom:1px solid #D5DBE1;position:sticky;top:0;z-index:4}
   nav button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;background:transparent;border-radius:0;padding:12px 10px;font-size:15px;color:var(--muted);white-space:nowrap}
+  #viewBar.view-admin{display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:888px;margin:10px auto 0;padding:0 16px;font-size:14px;color:var(--muted)}
+  #viewBar.view-admin select{flex:1 1 150px;width:auto;min-width:0;max-width:340px;min-height:40px}
+  #viewBar.view-on{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;background:#FEF3C7;color:#92400E;border-bottom:1px solid #FCD34D;font-size:14px;font-weight:700}
+  #viewBar .btn{width:auto;min-height:40px;padding:8px 14px}
   nav button.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:700}
   nav .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:#C2410C;color:#fff;font-size:12px;font-weight:700;line-height:18px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
@@ -223,6 +227,7 @@
 <body>
 <div id="busy"><div class="spinner"></div></div>
 <header><h1><svg class="ttl-ico" viewBox="0 0 56 48" aria-hidden="true"><defs><radialGradient id="tiM" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#1D4ED8"/></radialGradient></defs><rect x="3" y="3" width="3.2" height="3.2" fill="#7DD3FC"/><rect x="7.5" y="1" width="2.6" height="2.6" fill="#BAE6FD"/><rect x="6" y="7.5" width="2.4" height="2.4" fill="#38BDF8"/><path class="ring" d="M4 33c4-6 20-10 34-9.5 12 .4 16 4 13 8" fill="none" stroke="#7DD3FC" stroke-width="2.2" stroke-linecap="round"/><path d="M13 5h17l7 7v29a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="#F8FAFF" stroke="#BFD3FF" stroke-width="1.6"/><path d="M30 5v7h7" fill="#C7D7FE"/><g stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="13" width="6.4" height="6.4" rx="1.6" fill="#2563EB"/><path class="chk" d="M15.6 16.3l1.5 1.5 2.5-3" stroke="#fff" stroke-width="1.5" fill="none"/><path d="M23 16.2h9" stroke="#93C5FD" stroke-width="2"/><rect x="14" y="22.5" width="6.4" height="6.4" rx="1.6" fill="#2563EB"/><path class="chk c2" d="M15.6 25.8l1.5 1.5 2.5-3" stroke="#fff" stroke-width="1.5" fill="none"/><path d="M23 25.7h6" stroke="#93C5FD" stroke-width="2"/><rect x="14" y="32" width="6.4" height="6.4" rx="1.6" fill="#2563EB"/><path class="chk c3" d="M15.6 35.3l1.5 1.5 2.5-3" stroke="#fff" stroke-width="1.5" fill="none"/></g><g class="mag"><path d="M43 37.5l7 7" stroke="#E5E7EB" stroke-width="4" stroke-linecap="round"/><circle cx="37" cy="31.5" r="9.2" fill="url(#tiM)" stroke="#fff" stroke-width="2.4"/><path class="chk c4" d="M33 31.8l2.9 2.9 5.4-6" stroke="#FCD34D" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span><span class="org">一起動健身學院 </span>課務營運稽核系統<span class="ttl-line"></span><span id="who"></span></span></h1><button id="btnLogout" class="hidden">登出</button></header>
+<div id="viewBar" class="hidden"></div>
 <nav id="nav" class="hidden"></nav>
 <main>
   <div id="flash"></div>
@@ -743,6 +748,7 @@ function call(fn){
   var done = function(){ busyGlobal(-1); };
   return runGs(fn, args).catch(function(e){
     if (!/登入逾時/.test(e && e.message)) throw e;
+    if (VIEW.admin) { viewBack(); throw e; } // 預覽登入過期：回到管理員
     if (!keepGet()) { doLogout(true); throw e; }
     var old = S.token;
     return resumeKeep().then(function(){
@@ -767,6 +773,67 @@ function busyGlobal(d){
   BUSY_N = Math.max(0, BUSY_N + d);
   var b = $('busy');
   if (b) b.style.display = BUSY_N > 0 ? 'flex' : 'none';
+}
+
+/* ===== 管理員切換視角（2026-12-06）：用經理或教練的視角瀏覽，只能看（後端 ViewAs.js 擋下所有處理） ===== */
+var VIEW = { admin: null, label: '', opts: null }; // admin＝管理員自己的登入碼（預覽中才有）
+function viewBarRender(){
+  var bar = $('viewBar'), me = S.boot && S.token && S.boot.me;
+  if (VIEW.admin) {
+    bar.className = 'view-on';
+    bar.innerHTML = '<span>預覽中：' + esc(VIEW.label) + '（只能看）</span><button type="button" class="btn sec" id="btnViewBack">返回管理員</button>';
+    $('btnViewBack').onclick = viewBack;
+    return;
+  }
+  if (!me || me.role !== 'ADMIN') { bar.className = 'hidden'; bar.innerHTML = ''; return; }
+  bar.className = 'view-admin';
+  bar.innerHTML = '<span>視角：管理員</span><select id="viewSel" aria-label="切換視角"><option value="">切換成經理或教練的視角…</option></select><button type="button" class="btn sec" id="btnViewGo">切換</button>';
+  $('btnViewGo').onclick = viewGo;
+  viewLoadOpts();
+}
+function viewFillOpts(){
+  var sel = $('viewSel'); if (!sel || !VIEW.opts) return;
+  var o = VIEW.opts;
+  sel.innerHTML = '<option value="">切換成經理或教練的視角…</option>' +
+    (o.mgr.length ? '<optgroup label="經理">' + o.mgr.map(function(a){ return '<option value="M|' + esc(a.account) + '">' + esc(a.displayName) + (a.branches || a.branch ? '（' + esc(a.branches || a.branch) + '）' : '') + '</option>'; }).join('') + '</optgroup>' : '') +
+    (o.coach.length ? '<optgroup label="教練">' + o.coach.map(function(c){ return '<option value="C|' + esc(c.account) + '">' + esc(c.coachName) + (c.branch ? '（' + esc(c.branch) + '）' : '') + '</option>'; }).join('') + '</optgroup>' : '');
+}
+function viewLoadOpts(){
+  if (VIEW.opts) { viewFillOpts(); return; }
+  var tk = S.token;
+  Promise.all([
+    runGs('adminListAccounts', [tk]).catch(function(){ return []; }),
+    runGs('coachAccList', [tk, '']).catch(function(){ return { list: [] }; })
+  ]).then(function(r){
+    VIEW.opts = {
+      mgr: (r[0] || []).filter(function(a){ return a.role === 'MANAGER' && a.status === 'ACTIVE'; }),
+      coach: ((r[1] && r[1].list) || []).filter(function(c){ return !c.disabled && c.hr !== 'LEFT'; })
+    };
+    viewFillOpts();
+  });
+}
+function viewReset(){
+  if (typeof CA !== 'undefined') { CA.boot = null; CA.pane = 'cases'; }
+  if (typeof SCH !== 'undefined') { SCH.me = null; SCH.view = null; }
+  S.allQueried = false; $('allList').innerHTML = '';
+}
+function viewGo(){
+  var v = ($('viewSel') || {}).value || '', b = $('btnViewGo');
+  if (!v) { flash('請先選擇要預覽的經理或教練'); return; }
+  var target = v.charAt(0) === 'M' ? { kind: 'MANAGER', account: v.slice(2) } : { kind: 'COACH', phone: v.slice(2) };
+  busy(b, true);
+  call('adminViewAs', S.token, target).then(function(r){
+    VIEW.admin = S.token; VIEW.label = r.label; S.token = r.token; // 預覽的登入碼不存進瀏覽器，重新整理就回到管理員
+    viewReset();
+    return start();
+  }).catch(function(e){ flash(e.message); }).finally(function(){ busy(b, false); });
+}
+function viewBack(){
+  if (!VIEW.admin) return;
+  runGs('logout', [S.token]).catch(function(){});
+  S.token = VIEW.admin; VIEW.admin = null; VIEW.label = '';
+  viewReset();
+  start().catch(function(e){ flash(e.message); });
 }
 
 /* ===== 登入 ===== */
@@ -795,6 +862,8 @@ $('btnBind').onclick = function(){
 $('btnLogout').onclick = function(){ doLogout(false); };
 function doLogout(expired){
   if (!expired && (S.token || keepGet())) runGs('logout', [S.token, keepGet()]).catch(function(){});
+  if (VIEW.admin) { if (!expired) runGs('logout', [VIEW.admin]).catch(function(){}); VIEW.admin = null; VIEW.label = ''; }
+  viewBarRender();
   if (!expired) keepSet('');
   S.token = null; try { sessionStorage.removeItem('ezr_token'); } catch (e) {}
   if (typeof CA !== 'undefined') { CA.boot = null; CA.pane = 'cases'; }
@@ -809,6 +878,7 @@ function start(){
     var rl = { COACH: '教練', MANAGER: '經理', ADMIN: '' }[b.me.role] || '';
     $('who').textContent = rl + ' ' + b.me.displayName + ' 已登入' + (b.me.branch ? '｜' + b.me.branch + (b.me.role === 'MANAGER' ? '店' : '') : '');
     $('btnLogout').classList.remove('hidden');
+    viewBarRender();
     buildNav(); buildNewForm(); buildFilters();
     show(b.me.role === 'MANAGER' ? 'mgr' : 'new');
     if (S.go) { var g = S.go; S.go = null; goTo(g); }
