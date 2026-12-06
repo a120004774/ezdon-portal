@@ -371,7 +371,7 @@
       </div>
     </div>
     <div id="ca-fit" class="ca-pane hidden">
-      <div class="card">
+      <div class="card ca-admin">
         <h2>手動稽核</h2>
         <p class="muted">每天 03:00 自動下載 17FIT 前一天的「管理者異動方案紀錄」，連同合約稽核下載的銷售報表（$0 方案、結帳折扣），和報備、申請比對。業主帳號（含機器人）做的異動不檢查。$0 方案（BR 贈課、生日好禮、五星好評等）和結帳折扣都要有報備或申請。</p>
         <div class="row">
@@ -393,7 +393,7 @@
       <div id="fitList"></div>
     </div>
     <div id="ca-att" class="ca-pane hidden">
-      <div class="card">
+      <div class="card ca-admin">
         <h2>手動稽核</h2>
         <p class="muted">檢查 17FIT「預約總覽」到指定日期（空白＝昨天）為止前 7 天，狀態仍是「尚未確認」的預約。「試跑」只列出會通知誰；「立即執行」依「系統維護 → 出席狀態確認」的狀態發送（測試＝只發給老闆），同一天同一位教練不會重複發。</p>
         <div class="row"><div><label>檢查到哪一天</label><input type="date" id="at-day"></div></div>
@@ -415,7 +415,7 @@
         <h2>補預約（上課隔天以後才補登）</h2>
         <p class="muted">用 17FIT「報表 → 客戶方案使用紀錄」（行為：預約）比對每筆預約的建立時間和上課時間，上課隔天以後才建立的列在這裡，私教課和團課都查；當天事後補登的不列。每天 11:00 自動檢查昨天（含前幾天）新建立的預約（到「系統維護 → 出席狀態確認」開關），有新的補預約發 LINE 群組（和合約稽核、方案異動稽核同一個群組）。「立即檢查」不發 LINE。沒有扣方案的預約（例如單堂付費）查不到。</p>
         <div class="row"><div><label>顯示</label><select id="lq-status"><option value="">未結案</option><option value="ALL">全部</option></select></div></div>
-        <div class="row" style="margin-top:10px"><button class="btn sec" id="btnLbQuery">查詢</button><button class="btn" id="btnLbRun">立即檢查（不發送）</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn sec" id="btnLbQuery">查詢</button><button class="btn ca-admin" id="btnLbRun">立即檢查（不發送）</button></div>
         <div class="muted" id="lb-info"></div>
       </div>
       <div id="lbList"></div>
@@ -691,7 +691,7 @@
         </div>
         <div class="row">
           <div><label>稽核結果：可看的分店（逗號分隔；管理員一律全部）</label><input id="a-cabr" placeholder="例如 中山,內壢"></div>
-          <div><label>稽核結果權限</label><select id="a-caperm"><option value="">無</option><option value="VIEW">只看</option><option value="HANDLE">可處理案件</option></select></div>
+          <div><label>稽核結果權限（經理一律只能檢視，處理只有管理員）</label><select id="a-caperm"><option value="">無</option><option value="VIEW">只看</option><option value="HANDLE">只看（舊設定「可處理案件」）</option></select></div>
         </div>
         <label>密碼（新帳號必填；修改時留空代表不變）</label><input id="a-pwd" type="password" autocomplete="new-password">
         <label style="display:flex;gap:6px;align-items:center;font-weight:normal"><input type="checkbox" id="a-clearline" style="width:auto">清除這個帳號的 LINE 登入綁定（換手機、離職或綁錯人時使用）</label>
@@ -839,7 +839,8 @@ function navTabs(){
   var me = S.boot.me;
   if (me.role === 'COACH') return [['new','報備'],['newapp','申請'],['mine','我的記錄']];
   // 經理：建立 17FIT 課表（2026-11-28 業主；只看得到自己負責的分店）
-  if (me.role === 'MANAGER') return [['mgr','待核准'],['new','報備'],['newapp','申請'],['mine','我的記錄']].concat(sbCan() ? [['sb','建立 17FIT 課表']] : []).concat([['coach','教練帳號']]);
+  // 2026-12-06 業主：有稽核權限的經理選單直接有「稽核結果」
+  if (me.role === 'MANAGER') return [['mgr','待核准'],['new','報備'],['newapp','申請'],['mine','我的記錄']].concat(me.ca && me.ca.view ? [['ca','稽核結果']] : []).concat(sbCan() ? [['sb','建立 17FIT 課表']] : []).concat([['coach','教練帳號']]);
   // 管理員（2026-11-25 業主）：不需要「我的記錄」；教練帳號放在系統維護 → 帳號（下半部）
   var tabs = [['new','報備'],['newapp','申請'],['pending','待核准'],['all','報備/申請記錄']];
   if (me.ca && me.ca.view) tabs.push(['ca','稽核結果']);
@@ -2349,7 +2350,7 @@ function loadFit(){
           (c.prevValidity ? '<div class="kv muted">原本有效期間 ' + esc(c.prevValidity) + '</div>' : '') +
           (c.reason ? '<div class="kv"><span class="badge b-warn">17Fit 原因</span>' + esc(c.reason) + '</div>' : '') +
           '<div class="kv muted">' + esc(c.changedAt) + '｜操作人 ' + esc(c.adminName) + (c.reqId ? '｜編號 ' + esc(c.reqId) : '') + '</div>' +
-          (c.reviewStatus === 'UNREPORTED' ? '<div style="margin-top:8px"><button class="btn sec" data-ok="' + esc(c.key) + '">確認無誤</button></div>' : '') + '</div>';
+          (c.reviewStatus === 'UNREPORTED' && CA.boot && CA.boot.scope.handle ? '<div style="margin-top:8px"><button class="btn sec" data-ok="' + esc(c.key) + '">確認無誤</button></div>' : '') + '</div>';
       }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('[data-ok]'), function(b){
         b.onclick = function(){ call('adminMarkChangeOk', S.token, b.dataset.ok).then(loadFit).catch(function(e){ flash(e.message); }); };
@@ -2428,7 +2429,9 @@ function caOpen(){
 }
 function caBuildUi(){
   var b = CA.boot, panes = [['cases','合約簽訂'],['gc','團課異動']];
-  if (b.scope.admin) panes.push(['fit','方案異動'], ['att','出席狀態確認'], ['va','監視器影像']);
+  // 2026-12-06 業主：方案異動（全部分店）、出席狀態確認（自己分店）開放給有稽核權限的經理；手動稽核按鈕仍只有管理員
+  panes.push(['fit','方案異動'], ['att','出席狀態確認']);
+  if (b.scope.admin) panes.push(['va','監視器影像']);
   Array.prototype.forEach.call(document.querySelectorAll('.ca-admin'), function(el){ el.classList.toggle('hidden', !b.scope.admin); });
   $('gq-branch').innerHTML = '<option value="">全部</option>' + b.branches.map(function(x){ return '<option>' + esc(x) + '</option>'; }).join('');
   $('caSeg').innerHTML = panes.map(function(x){ return '<button data-p="' + x[0] + '">' + x[1] + '</button>'; }).join('');
@@ -2443,7 +2446,7 @@ function caShow(p){
   Array.prototype.forEach.call($('caSeg').children, function(btn){ btn.classList.toggle('on', btn.dataset.p === p || (p === 'detail' && btn.dataset.p === 'cases')); });
   if (p === 'cases') caLoadCases();
   if (p === 'fit') loadFit();
-  if (p === 'att') { attLoadState(); attLoadCases(); lbLoadCases(); }
+  if (p === 'att') { if (CA.boot.scope.admin) attLoadState(); attLoadCases(); lbLoadCases(); }
   if (p === 'gc') gcLoad();
   if (p === 'va') { vaLoadView(); vaLoadCases(); }
 }
@@ -2686,7 +2689,7 @@ function attLoadCases(){
         '<div class="kv">' + esc([x.item, x.branch, x.customer].filter(String).join('｜')) + '</div>' +
         '<div class="kv muted">已提醒 ' + esc(x.reminders) + ' 次｜第一次發現：' + esc(x.firstSeenAt) + '｜最近一次：' + esc(x.lastSeenAt) + (x.resolvedAt ? '｜確認：' + esc(x.resolvedAt) : '') + '</div>' +
         (x.handlerNote ? '<div class="kv muted">處理：' + esc(x.handler) + '｜' + esc(x.handlerNote) + '</div>' : '') +
-        (x.result !== 'CONFIRMED' ? '<div style="margin-top:6px"><button class="btn sec" data-at="' + i + '">' + (x.caseStatus === 'CLOSED' ? '重新開啟' : '結案') + '</button></div>' : '') + '</div>';
+        (x.result !== 'CONFIRMED' && CA.boot.scope.handle ? '<div style="margin-top:6px"><button class="btn sec" data-at="' + i + '">' + (x.caseStatus === 'CLOSED' ? '重新開啟' : '結案') + '</button></div>' : '') + '</div>';
     }).join('') || '<p class="muted">沒有符合的案件</p>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-at]'), function(btn){
       btn.onclick = function(){ var x = r.rows[Number(btn.dataset.at)], close = x.caseStatus !== 'CLOSED';
@@ -2712,10 +2715,10 @@ function lbLoadCases(){
     $('lbList').innerHTML = r.rows.map(function(x, i){
       return '<div class="card"><span class="badge b-warn">晚 ' + esc(x.daysLate) + ' 天</span><span class="badge">' + esc(x.kind) + '</span>' +
         (x.caseStatus === 'CLOSED' ? '<span class="badge b-ok">已結案</span>' : '') + ' <b>' + esc(x.coach || '（教練不明）') + '｜' + esc(x.day.slice(5).replace('-', '/')) + ' ' + esc(x.time) + ' ' + esc(x.item) + '</b>' +
-        '<div class="kv">' + esc([x.customer, x.contract].filter(String).join('｜')) + '</div>' +
+        '<div class="kv">' + esc([x.branch, x.customer, x.contract].filter(String).join('｜')) + '</div>' +
         '<div class="kv muted">建立預約：' + esc(x.bookedAt) + '｜發現：' + esc(x.firstSeenAt) + '</div>' +
         (x.handlerNote ? '<div class="kv muted">處理：' + esc(x.handler) + '｜' + esc(x.handlerNote) + '</div>' : '') +
-        '<div style="margin-top:6px"><button class="btn sec" data-lb="' + i + '">' + (x.caseStatus === 'CLOSED' ? '重新開啟' : '結案') + '</button></div></div>';
+        (CA.boot.scope.handle ? '<div style="margin-top:6px"><button class="btn sec" data-lb="' + i + '">' + (x.caseStatus === 'CLOSED' ? '重新開啟' : '結案') + '</button></div>' : '') + '</div>';
     }).join('') || '<p class="muted">沒有符合的案件</p>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-lb]'), function(btn){
       btn.onclick = function(){ var x = r.rows[Number(btn.dataset.lb)], close = x.caseStatus !== 'CLOSED';
