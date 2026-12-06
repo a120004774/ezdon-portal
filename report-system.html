@@ -413,7 +413,7 @@
       <div id="atList"></div>
       <div class="card">
         <h2>補預約（上課隔天以後才補登）</h2>
-        <p class="muted">比對 17FIT 方案紀錄的扣堂時間（＝建立預約的時間）和上課時間，上課隔天以後才建立的預約列在這裡，私教課和團課都查；當天事後補登的不列。每天 11:00 自動檢查前 31 天的課（到「系統維護 → 出席狀態確認」開關），有新的補預約發 LINE 群組（和合約稽核、方案異動稽核同一個群組）。「立即檢查」不發 LINE。</p>
+        <p class="muted">用 17FIT「報表 → 客戶方案使用紀錄」（行為：預約）比對每筆預約的建立時間和上課時間，上課隔天以後才建立的列在這裡，私教課和團課都查；當天事後補登的不列。每天 11:00 自動檢查昨天（含前幾天）新建立的預約（到「系統維護 → 出席狀態確認」開關），有新的補預約發 LINE 群組（和合約稽核、方案異動稽核同一個群組）。「立即檢查」不發 LINE。沒有扣方案的預約（例如單堂付費）查不到。</p>
         <div class="row"><div><label>顯示</label><select id="lq-status"><option value="">未結案</option><option value="ALL">全部</option></select></div></div>
         <div class="row" style="margin-top:10px"><button class="btn sec" id="btnLbQuery">查詢</button><button class="btn" id="btnLbRun">立即檢查（不發送）</button></div>
         <div class="muted" id="lb-info"></div>
@@ -624,10 +624,10 @@
       </div>
       <div class="card">
         <h2>補預約稽核設定</h2>
-        <p class="muted">每天 11:00 檢查前幾天（到昨天）的私教課與團課，預約建立時間在上課隔天以後的列為補預約，有新的就發 LINE 群組（和合約稽核、方案異動稽核同一個群組，學員姓名遮蔽）。只讀 17FIT，不改任何資料。</p>
+        <p class="muted">每天 11:00 讀 17FIT「客戶方案使用紀錄」裡最近幾天（到昨天）新建立的預約，上課日期比建立日期早的（隔天以後才補）列為補預約，有新的就發 LINE 群組（和合約稽核、方案異動稽核同一個群組，學員姓名遮蔽）。回頭多查幾天是為了排程某天沒跑也補得到，已列過的不重複通知。只讀 17FIT，不改任何資料。</p>
         <div class="row">
           <div><label>狀態</label><select id="lb-mode"><option value="off">關閉</option><option value="on">開啟（通知群組）</option></select></div>
-          <div><label>檢查前幾天（1～62）</label><input type="number" id="lb-days" min="1" max="62"></div>
+          <div><label>每天回頭查幾天建立的預約（1～31）</label><input type="number" id="lb-days" min="1" max="31"></div>
         </div>
         <div class="muted" id="lb-sysinfo"></div>
         <div style="margin-top:10px"><button class="btn sec" id="btnLbSave">儲存設定</button></div>
@@ -2703,17 +2703,17 @@ $('btnAtQuery').onclick = attLoadCases;
 /* 補預約（上課隔天以後才補登） */
 function lbRunText(r){
   if (!r) return '尚未執行';
-  return (r.startedAt ? r.startedAt + '｜' : '') + '檢查 ' + r.startDay + '～' + r.day + '｜預約 ' + r.bookings + ' 筆、這次查建立時間 ' + r.checked + ' 筆' +
-    (Number(r.left) ? '、還有 ' + r.left + ' 筆下次再查' : '') + (Number(r.classesLeft) ? '、團課名單還有 ' + r.classesLeft + ' 堂下次再讀' : '') + '｜新發現補預約 ' + r.found + ' 筆' + (Number(r.sent) ? '（已通知群組）' : '') + (r.ok === 'N' || r.ok === false ? '｜失敗：' + r.error : (r.error ? '｜' + r.error : ''));
+  return (r.startedAt ? r.startedAt + '｜' : '') + '查 ' + r.startDay + '～' + r.day + ' 建立的預約 ' + r.bookings + ' 筆｜新發現補預約 ' + r.found + ' 筆' +
+    (Number(r.sent) ? '（已通知群組）' : '') + (r.ok === 'N' || r.ok === false ? '｜失敗：' + r.error : '');
 }
 function lbLoadCases(){
   call('lbList', S.token, { status: $('lq-status').value }).then(function(r){
     $('lb-info').textContent = '共 ' + r.total + ' 筆' + (r.total > r.rows.length ? '（只列前 ' + r.rows.length + ' 筆）' : '') + '｜最近一次檢查：' + lbRunText(r.lastRun);
     $('lbList').innerHTML = r.rows.map(function(x, i){
       return '<div class="card"><span class="badge b-warn">晚 ' + esc(x.daysLate) + ' 天</span><span class="badge">' + esc(x.kind) + '</span>' +
-        (x.caseStatus === 'CLOSED' ? '<span class="badge b-ok">已結案</span>' : '') + ' <b>' + esc(x.coach) + '｜' + esc(x.day.slice(5).replace('-', '/')) + ' ' + esc(x.time) + ' ' + esc(x.item) + '</b>' +
+        (x.caseStatus === 'CLOSED' ? '<span class="badge b-ok">已結案</span>' : '') + ' <b>' + esc(x.coach || '（教練不明）') + '｜' + esc(x.day.slice(5).replace('-', '/')) + ' ' + esc(x.time) + ' ' + esc(x.item) + '</b>' +
         '<div class="kv">' + esc([x.customer, x.contract].filter(String).join('｜')) + '</div>' +
-        '<div class="kv muted">建立預約：' + esc(x.bookedAt) + '｜發現：' + esc(x.firstSeenAt) + '｜17FIT 預約編號 ' + esc(x.key) + '</div>' +
+        '<div class="kv muted">建立預約：' + esc(x.bookedAt) + '｜發現：' + esc(x.firstSeenAt) + '</div>' +
         (x.handlerNote ? '<div class="kv muted">處理：' + esc(x.handler) + '｜' + esc(x.handlerNote) + '</div>' : '') +
         '<div style="margin-top:6px"><button class="btn sec" data-lb="' + i + '">' + (x.caseStatus === 'CLOSED' ? '重新開啟' : '結案') + '</button></div></div>';
     }).join('') || '<p class="muted">沒有符合的案件</p>';
@@ -2733,12 +2733,12 @@ $('btnLbRun').onclick = function(){ var b = this; busy(b, true); flash('讀取 1
     .catch(function(e){ flash(e.message); }).finally(function(){ busy(b, false); }); };
 function lbLoadSys(){
   call('lbGetSettings', S.token).then(function(s){
-    $('lb-mode').value = s.LB_NOTIFY; $('lb-days').value = s.LB_DAYS;
+    $('lb-mode').value = s.LB_NOTIFY; $('lb-days').value = s.LB_BACK_DAYS;
     $('lb-sysinfo').textContent = '每日排程：' + (s.triggerOn ? '已建立' : '未建立（開啟後自動建立）');
   }).catch(function(e){ flash(e.message); });
 }
 $('btnLbSave').onclick = function(){ var b = this; busy(b, true);
-  call('lbSaveSettings', S.token, { LB_NOTIFY: $('lb-mode').value, LB_DAYS: $('lb-days').value })
+  call('lbSaveSettings', S.token, { LB_NOTIFY: $('lb-mode').value, LB_BACK_DAYS: $('lb-days').value })
     .then(function(){ flash('已儲存', true); lbLoadSys(); }).catch(function(e){ flash(e.message); }).finally(function(){ busy(b, false); }); };
 
 /* ===== 監視器影像稽核 ===== */
