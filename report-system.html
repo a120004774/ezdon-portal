@@ -2837,6 +2837,26 @@ $('btnLbSave').onclick = function(){ var b = this; busy(b, true);
 /* ===== 監視器影像稽核 ===== */
 var VA_BADGE = { BAD:'b-bad', CHECK:'b-warn', UNSURE:'b-info' };
 function vaLines(t){ return String(t || '').split('\n').filter(String).map(function(x){ return '<div class="kv">' + esc(x) + '</div>'; }).join(''); }
+/** 影片連結（2026-12-09 業主）：每間教室每個頻道一個按鈕，點了才拿 15 分鐘有效的網址 */
+function vaVideoHtml(x){
+  var v = x.videos || [];
+  if (!v.length) return '';
+  return '<div class="kv muted" style="margin-top:6px">影片（點了開新分頁，連結 15 分鐘有效；影片保存 90 天）</div><div class="kv">' + v.map(function(r){
+    return esc(r.room) + '：' + (r.channels || []).map(function(c){
+      return '<a href="#" data-vslot="' + esc(x.slotId) + '" data-vch="' + esc(c) + '">頻道 ' + esc(c) + '</a>'; }).join('、');
+  }).join('<br>') + '</div>';
+}
+document.addEventListener('click', function(ev){
+  var a = ev.target && ev.target.closest && ev.target.closest('a[data-vslot]');
+  if (!a) return;
+  ev.preventDefault();
+  var w = window.open('', '_blank'); // 先開分頁（非同步之後再開會被瀏覽器擋）
+  if (w) w.opener = null;
+  if (w) w.document.write('<p style="font-family:sans-serif">影片連結取得中…</p>');
+  call('vaVideoUrl', S.token, a.dataset.vslot, a.dataset.vch).then(function(r){
+    if (w) w.location.href = r.url; else window.open(r.url, '_blank');
+  }).catch(function(e){ if (w) w.close(); flash(e.message); });
+});
 function vaLoadView(){
   call('vaView', S.token, $('vq-month').value).then(function(r){
     var s = r.state || {};
@@ -2850,7 +2870,7 @@ function vaLoadView(){
       return '<div class="card"><b>' + esc(x.slotLabel) + '</b> <span class="badge">' + esc(x.typeName) + '</span>' +
         (x.comparedAt ? '<span class="badge ' + (kinds.length ? 'b-warn' : 'b-ok') + '">' + esc(x.conclusion) + '</span>' : '<span class="badge">尚未正式比對</span>') +
         '<div class="kv muted" style="margin-top:6px">17FIT（抽樣時下載、和抽樣 5 分鐘重疊）</div>' + (x.final ? vaLines(x.final) : '<div class="kv muted">—</div>') +
-        '<div class="kv muted" style="margin-top:6px">AI 觀察（AI 初步分析）</div>' + vaLines(x.rooms) +
+        '<div class="kv muted" style="margin-top:6px">AI 觀察（AI 初步分析）</div>' + vaLines(x.rooms) + vaVideoHtml(x) +
         (x.notes ? '<div class="kv muted" style="margin-top:6px">備註</div>' + vaLines(x.notes) : '') +
         (x.diffE ? '<div class="kv muted" style="margin-top:6px">事後補登或修改（最終版和抽樣時不同）</div>' + vaLines(x.diffE) : '') + '</div>';
     }).join('') || '<p class="muted">這個月還沒有抽查資料</p>';
@@ -2864,7 +2884,7 @@ function vaLoadCases(){
       var closed = x.caseStatus === 'CLOSED';
       return '<div class="card"><span class="badge ' + (VA_BADGE[x.kind] || '') + '">' + esc(x.kindLabel) + (x.level ? '（' + esc(x.level) + '）' : '') + '</span>' +
         (closed ? '<span class="badge b-ok">已結案：' + esc(x.resolutionLabel) + '</span>' : '') + (!x.active ? '<span class="badge">重新比對後不再成立</span>' : '') +
-        ' <b>' + esc(x.slotLabel) + '</b><div class="kv">' + esc(x.codeLabel) + '</div>' + vaLines(x.detail) +
+        ' <b>' + esc(x.slotLabel) + '</b><div class="kv">' + esc(x.codeLabel) + '</div>' + vaLines(x.detail) + vaVideoHtml(x) +
         '<div class="kv muted">第一次發現：' + esc(x.firstFoundAt) + '</div>' +
         (x.resolution === 'AI_WRONG' ? '<div class="kv muted">正確答案：' + esc(x.fixActivity) + '｜教練 ' + esc(x.fixCoach) + '｜學員 ' + esc(x.fixStudents) + '</div>' : '') +
         (x.handler ? '<div class="kv muted">處理：' + esc(x.handler) + (x.handlerNote ? '｜' + esc(x.handlerNote) : '') + (x.closedAt ? '｜' + esc(x.closedAt) : '') + '</div>' : '') +
