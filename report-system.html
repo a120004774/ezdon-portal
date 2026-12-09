@@ -638,7 +638,10 @@
         <div style="margin-top:10px"><button class="btn sec" id="btnLbSave">儲存設定</button></div>
       </div>
       <h2>執行紀錄</h2>
+      <h3>出席狀態確認</h3>
       <div id="atLogList"></div>
+      <h3>補預約稽核</h3>
+      <div id="lbRunList"></div>
     </div>
 
     <!-- 監視器影像稽核 -->
@@ -2649,7 +2652,7 @@ function sysShow(p){
     if (vc) { vc.classList.remove('hidden'); loadCoach(); }
   }
   if (p === 'gc') gcLoadSys();
-  if (p === 'att') { attLoad(); attLoadLog(); lbLoadSys(); }
+  if (p === 'att') { attLoad(); attLoadLog(); lbLoadSys(); lbLoadRuns(); }
   if (p === 'va') vaLoadSys();
   if (p === 'sched') ssLoad();
 }
@@ -2738,6 +2741,21 @@ function attLoadLog(){
     if (d.legacy.length) h += '<details class="card"><summary>改版前的發送紀錄（' + d.legacy.length + ' 筆）</summary>' + d.legacy.map(function(x){
       return '<div class="kv">' + esc(x.at) + '｜檢查到 ' + esc(x.day) + (x.mode === 'test' ? '｜測試' : '') + '</div>' + attLogRows([x]); }).join('') + '</details>';
     $('atLogList').innerHTML = h;
+  }).catch(function(e){ flash(e.message); });
+}
+/** 系統維護 → 出席狀態確認：補預約稽核的執行紀錄（2026-12-09 業主） */
+function lbLoadRuns(){
+  call('lbListRuns', S.token).then(function(runs){
+    $('lbRunList').innerHTML = runs.map(function(r){
+      var ok = !(r.ok === 'N' || r.ok === false);
+      var nums = [r.startDay ? '查 ' + esc(r.startDay) + (r.day && r.day !== r.startDay ? '～' + esc(r.day) : '') + ' 建立的預約' + (r.bookings !== '' ? ' ' + esc(r.bookings) + ' 筆' : '') : '',
+        '新發現補預約 ' + esc(r.found || 0) + ' 筆', Number(r.sent) ? '已通知群組' : '',
+        Number(r.coachSent) ? '通知教練 ' + esc(r.coachSent) + ' 位' : '', Number(r.coachFailed) ? '教練通知失敗 ' + esc(r.coachFailed) + ' 位' : '',
+        Number(r.coachUnbound) ? '找不到 LINE ' + esc(r.coachUnbound) + ' 位' : ''].filter(Boolean).join('｜');
+      return '<div class="card"><span class="badge ' + (ok ? 'b-ok' : 'b-bad') + '">' + (r.source === 'schedule' ? '排程' : '手動') + '</span> ' + esc(r.startedAt) +
+        (r.actor && r.source !== 'schedule' ? '｜' + esc(r.actor) : '') + '<div class="kv muted">' + nums + '</div>' +
+        (r.error ? '<div class="kv muted">' + (ok ? '' : '失敗：') + esc(r.error) + '</div>' : '') + '</div>';
+    }).join('') || '<p class="muted">尚無執行紀錄</p>';
   }).catch(function(e){ flash(e.message); });
 }
 function attLoad(){
