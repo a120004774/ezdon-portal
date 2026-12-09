@@ -428,7 +428,7 @@
     <div id="ca-va" class="ca-pane hidden">
       <div class="card">
         <h2>監視器影像稽核</h2>
-        <p class="muted">影像稽核每週回頭抽一天（每週一從上週一到週六挑一天，每月 4～5 次），抽中的那天每店 1 個時段，各看 5 分鐘錄影，由 AI 回報每間教室看到什麼。這裡每天 09:00 讀一次本月與上個月的結果，先列出 AI 觀察；下個月 5 日以後、這個月的抽查都完成，再用薪資來源資料的最終版 17FIT（開課及出席分析、預約總覽）加上上班時間計劃的公休日正式比對，比完才開案件。<b>所有結果都是 AI 初步分析，不是確定事實，不作為處分依據</b>，請逐筆複核。</p>
+        <p class="muted">影像稽核每週回頭抽一天（每週一從上週一到週六挑一天，每月 4～5 次），抽中的那天每店 1 個時段，各看 5 分鐘錄影，由 AI 回報每間教室看到什麼。這裡每天 09:00 讀一次本月與上個月的結果，某一次抽查完成就立即正式比對：17FIT 用抽樣時下載的紀錄（教練不得事後補預約或補按出席，所以是定案紀錄），加上上班時間計劃的公休日與請假，比完就開案件、發摘要；AI 重新判讀會自動重新比對。下個月 5 日以後，再拿薪資來源資料的最終版 17FIT 檢查有沒有事後補登或修改，有差異另開「事後補登或修改」案件。<b>所有結果都是 AI 初步分析，不是確定事實，不作為處分依據</b>，請逐筆複核。</p>
         <div class="row"><div><label>月份（空白＝最近有抽查的月份）</label><input type="month" id="vq-month"></div></div>
         <div class="row" style="margin-top:10px"><button class="btn" id="btnVaView">查看</button><button class="btn sec" id="btnVaRun">立即讀取</button><button class="btn sec" id="btnVaRecompare">重新比對</button></div>
         <div class="muted" id="va-state"></div>
@@ -436,7 +436,7 @@
       <div id="vaSlots"></div>
       <div class="card">
         <h2>稽核結果</h2>
-        <p class="muted">正式比對後，疑似異常、待確認、無法判定的時段各開一個案件（還沒正式比對的月份不會有案件）。結案時選：確認異常（填備註，供月中會議）、AI 誤判（填正確答案，之後回傳給 AI 改進）、經理已說明（體驗、諮詢、示範等）。重新比對後結論不再成立的案件不列在「未結案」。</p>
+        <p class="muted">每次抽查比對後，疑似異常、待確認、無法判定的時段各開一個案件；下個月 5 日以後的事後補登檢查有差異，另開一個疑似異常案件。結案時選：確認異常（填備註，供月中會議）、AI 誤判（填正確答案，之後回傳給 AI 改進）、經理已說明（體驗、諮詢、示範等）。重新比對後結論不再成立的案件不列在「未結案」。</p>
         <div class="row">
           <div><label>結果</label><select id="vq-result"><option value="">未結案</option><option value="ALL">全部</option><option value="BAD">疑似異常</option><option value="CHECK">待確認</option><option value="UNSURE">無法判定</option></select></div>
         </div>
@@ -648,7 +648,7 @@
     <div id="sys-va" class="sys-pane hidden">
       <div class="card">
         <h2>監視器影像稽核設定</h2>
-        <p class="muted">影像稽核每週回頭抽一天（每月 4～5 次）。這裡每天 09:00 合約稽核之後讀一次影像稽核服務（本月與上個月）；下個月 5 日以後、這個月的抽查都完成、薪資來源資料到齊，就正式比對，摘要發給「合約簽訂」設定裡的管理員 LINE（各項稽核共用）。網址與金鑰都填好才會讀取；沒填時每天只在執行紀錄記一筆「沒有讀取」。網址與金鑰由影像稽核服務（audit-api）提供。</p>
+        <p class="muted">影像稽核每週回頭抽一天（每月 4～5 次）。這裡每天 09:00 合約稽核之後讀一次影像稽核服務（本月與上個月），某一次抽查完成就立即正式比對，摘要發給「合約簽訂」設定裡的管理員 LINE（各項稽核共用）；下個月 5 日以後、薪資來源資料到齊，再做事後補登檢查，有差異另發一則。網址與金鑰都填好才會讀取；沒填時每天只在執行紀錄記一筆「沒有讀取」。網址與金鑰由影像稽核服務（audit-api）提供。</p>
         <div class="row">
           <div><label>影像稽核服務金鑰（空白＝不改）</label><input type="password" id="vs-key" autocomplete="off" placeholder="VIDEO_AUDIT_KEY"></div>
           <div><label>影像稽核服務網址</label><input id="vs-url" autocomplete="off" placeholder="https://audit-api-…run.app"></div>
@@ -2843,16 +2843,16 @@ function vaLoadView(){
     if (!$('vq-month').value) $('vq-month').value = r.month;
     $('va-state').textContent = !r.configured ? '尚未設定影像稽核服務（到「系統維護 → 監視器影像」填網址與金鑰）' :
       r.month + '：' + (r.statusLabel[s.status] || '尚未讀到資料') + (s.day ? '｜抽查日 ' + s.day : '') + (Number(s.pending) ? '｜還有 ' + s.pending + ' 次抽查沒完成' : '') + (s.statusText ? '｜' + s.statusText : '') +
-      (s.comparedAt ? '｜正式比對：' + s.comparedAt : '｜尚未正式比對') + (s.rejudged ? '｜⚠️ AI 已重新判讀，可按「重新比對」' : '') +
-      (s.note ? '｜' + s.note : '') + (s.error ? '｜讀取失敗：' + s.error : '') + (s.fetchedAt ? '｜最近讀取 ' + s.fetchedAt : '');
+      '｜已比對 ' + (r.comparedDays || 0) + '／' + ((s.days || []).length) + ' 次' + (s.comparedAt ? '（最近 ' + s.comparedAt + '）' : '') +
+      (s.eCheckedAt ? '｜事後補登檢查：' + s.eCheckedAt : '') + (s.note ? '｜' + s.note : '') + (s.eNote ? '｜' + s.eNote : '') + (s.error ? '｜讀取失敗：' + s.error : '') + (s.fetchedAt ? '｜最近讀取 ' + s.fetchedAt : '');
     $('vaSlots').innerHTML = r.rows.map(function(x){
       var kinds = x.codes ? x.codes.split(',') : [];
       return '<div class="card"><b>' + esc(x.slotLabel) + '</b> <span class="badge">' + esc(x.typeName) + '</span>' +
         (x.comparedAt ? '<span class="badge ' + (kinds.length ? 'b-warn' : 'b-ok') + '">' + esc(x.conclusion) + '</span>' : '<span class="badge">尚未正式比對</span>') +
-        '<div class="kv muted" style="margin-top:6px">17FIT（最終版、和抽樣 5 分鐘重疊）</div>' + (x.final ? vaLines(x.final) : '<div class="kv muted">—</div>') +
+        '<div class="kv muted" style="margin-top:6px">17FIT（抽樣時下載、和抽樣 5 分鐘重疊）</div>' + (x.final ? vaLines(x.final) : '<div class="kv muted">—</div>') +
         '<div class="kv muted" style="margin-top:6px">AI 觀察（AI 初步分析）</div>' + vaLines(x.rooms) +
         (x.notes ? '<div class="kv muted" style="margin-top:6px">備註</div>' + vaLines(x.notes) : '') +
-        (x.diffE ? '<div class="kv muted" style="margin-top:6px">和抽查隔天的 17FIT 不同（補登差異，供參考）</div>' + vaLines(x.diffE) : '') + '</div>';
+        (x.diffE ? '<div class="kv muted" style="margin-top:6px">事後補登或修改（最終版和抽樣時不同）</div>' + vaLines(x.diffE) : '') + '</div>';
     }).join('') || '<p class="muted">這個月還沒有抽查資料</p>';
   }).catch(function(e){ flash(e.message); });
 }
@@ -2915,7 +2915,7 @@ $('btnVaRun').onclick = function(){ var b = this; busy(b, true); flash('讀取�
     .catch(function(e){ flash(e.message); }).finally(function(){ busy(b, false); }); };
 $('btnVaRecompare').onclick = function(){ var b = this, m = $('vq-month').value;
   if (!m) { flash('請先選月份'); return; }
-  if (!confirm('確定要用最新的 AI 判讀與薪資來源資料重新比對 ' + m + ' 嗎？已結案的案件會保留。')) return;
+  if (!confirm('確定要用最新的 AI 判讀重新比對 ' + m + ' 每一次已完成的抽查嗎？已結案的案件會保留（事後補登檢查不重做）。')) return;
   busy(b, true); flash('重新比對中…', true);
   call('vaRecompare', S.token, m).then(function(r){ flash('重新比對完成，新案件 ' + r.fresh + ' 件', true); vaLoadView(); vaLoadCases(); })
     .catch(function(e){ flash(e.message); }).finally(function(){ busy(b, false); }); };
