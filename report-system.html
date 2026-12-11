@@ -400,7 +400,7 @@
     <div id="ca-att" class="ca-pane hidden">
       <div class="card ca-admin">
         <h2>手動稽核</h2>
-        <p class="muted">檢查 17FIT「預約總覽」到指定日期（空白＝昨天）為止前 7 天，狀態仍是「尚未確認」的預約。「試跑」只列出會通知誰；「立即執行」依「系統維護 → 出席狀態確認」的狀態發送（測試＝只發給老闆），同一天同一位教練不會重複發。</p>
+        <p class="muted">檢查 17FIT「預約總覽」到指定日期（空白＝昨天）為止前 7 天，還沒確認出缺席的預約（私教「尚未確認」、團課「尚未做任何動作」）。「試跑」只列出會通知誰；「立即執行」依「系統維護 → 出席狀態確認」的狀態發送（測試＝只發給老闆），同一天同一位教練不會重複發。</p>
         <div class="row"><div><label>檢查到哪一天</label><input type="date" id="at-day"></div></div>
         <div class="row" style="margin-top:10px"><button class="btn sec" id="btnAtPreview">試跑（不發送）</button><button class="btn" id="btnAtRun">立即執行</button></div>
         <div class="muted" id="at-state"></div>
@@ -619,7 +619,7 @@
     <div id="sys-att" class="sys-pane hidden">
       <div class="card">
         <h2>出席狀態確認提醒設定</h2>
-        <p class="muted">每天 10:00 下載 17FIT「預約總覽」前 7 天（到昨天）的資料，狀態仍是「尚未確認」的預約，用 Nancy 個別通知該堂教練；沒處理的每天累加提醒，第 7 次仍未處理的另外列給老闆。沒綁定 Nancy 的教練，清單改傳給老闆。</p>
+        <p class="muted">每天 10:00 下載 17FIT「預約總覽」前 7 天（到昨天）的資料，還沒確認出缺席的預約（私教「尚未確認」、團課「尚未做任何動作」），用 Nancy 個別通知該堂教練；沒處理的每天累加提醒，第 7 次仍未處理的另外列給老闆。沒綁定 Nancy 的教練，清單改傳給老闆。</p>
         <div class="row">
           <div><label>狀態</label><select id="at-mode"><option value="off">關閉</option><option value="test">測試（只發給老闆）</option><option value="on">開啟（發給教練）</option></select></div>
           <div><label>Nancy 推播權杖（空白＝不改）</label><input type="password" id="at-token" autocomplete="off" placeholder="LINE Developers → Nancy → Messaging API"></div>
