@@ -999,7 +999,7 @@ function setupBookings(){
   var wk = ['日','一','二','三','四','五','六'];
   var label = function(b){
     var d = new Date(b.at.replace(' ', 'T') + ':00');
-    return b.at.slice(5, 10).replace('-', '/') + '(' + wk[d.getDay()] + ') ' + b.at.slice(11) + ' ' + b.course + (b.branch ? '｜' + b.branch : '') + (b.status ? '｜' + b.status : '');
+    return b.at.slice(5, 10).replace('-', '/') + '(' + wk[d.getDay()] + ') ' + b.at.slice(11) + ' ' + b.course + (b.branch ? '｜' + b.branch : '') + (b.status ? '｜' + b.status : '') + (b.plan ? '｜扣：' + b.plan : '');
   };
   var pick = function(b, btn){
     if (btn.classList.contains('on')) { // 再點一次：取消選取，改成手動填寫
@@ -1021,7 +1021,8 @@ function setupBookings(){
       if (!r.found) { loaded = null; box.textContent = '17Fit 找不到這位學員，請手動填寫課程與時間。'; return; }
       // 2026-11-23 業主：已出席、缺席、已取消的預約不能再取消，伺服器端已排除（memberBookings）
       if (!r.bookings.length) { box.textContent = '這位學員最近 30 天沒有可取消的預約（已出席、缺席、已取消的不列出），請手動填寫課程與時間。'; return; }
-      box.textContent = '點選要取消的預約（最近 30 天到未來，已出席、缺席、已取消的不列出；也可以手動填寫下面的欄位）：';
+      box.textContent = '點選要取消的預約（最近 30 天到未來，已出席、缺席、已取消的不列出；也可以手動填寫下面的欄位）：' +
+        (r.bookings.some(function(b){ return b.plan; }) ? '同一時段有重複預約時，系統會取消用「扣課的方案」扣課的那一筆。' : '');
       list.innerHTML = r.bookings.map(function(b, i){ return '<button type="button" class="pick" data-i="' + i + '">' + esc(label(b)) + '</button>'; }).join('');
       Array.prototype.forEach.call(list.children, function(btn){
         btn.onmousedown = function(e){ e.preventDefault(); };
