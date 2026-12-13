@@ -1871,6 +1871,7 @@ function renderFields(){
       var m = $('fld-member').value.trim(), c = $('fld-contract').value.trim();
       var my = ++calcSeq;
       $('fld-calcAmount').value = ''; $('fld-' + orderKey).value = ''; $('fld-deductQty').value = '';
+      if (t === 'REFUND') $('fld-calcDeductQty').value = '';
       if (t === 'OFFSET' && offQ && keepQty !== true) { offQ.value = ''; offInfo = null; offQ.readOnly = false; offShow(''); }
       if (!m || !c) { $('fld-calcNote').value = ''; $('fld-' + amtKey).value = ''; payDiff(); return; }
       $('fld-calcNote').value = '計算中（到 17Fit 查詢這位會員的方案與購買訂單）…';
@@ -1897,10 +1898,11 @@ function renderFields(){
         if (r.auto) $('fld-' + amtKey).value = r.amount;
         if (r.orderNo) $('fld-' + orderKey).value = r.orderNo;
         if (r.deductQty !== undefined && r.deductQty !== '') $('fld-deductQty').value = r.deductQty;
+        if (t === 'REFUND') { $('fld-calcDeductQty').value = r.deductQty === undefined ? '' : r.deductQty; rqShow(); seqRefresh(); }
         payDiff();
       }).catch(function(e){
         if (my !== calcSeq) return;
-        $('fld-calcNote').value = '系統查詢失敗：' + (e && e.message || e) + '\n請自行填寫金額，並在「不用系統金額的原因」說明怎麼算。';
+        $('fld-calcNote').value = '系統查詢失敗：' + (e && e.message || e) + '\n請自行填寫金額，並在「修改原因」說明怎麼算。';
         $('fld-calcAmount').value = '';
       });
     };
@@ -1925,6 +1927,27 @@ function renderFields(){
       if (!offInfo || !String(offQ.value || '').trim()) return;
       offQ.dispatchEvent(new Event('input'));
     });
+    // 2026-12-13 業主：退費填了「修改原因」就可以修改扣除堂數；清掉原因就恢復系統算的堂數
+    var rqMsg = null;
+    var rqShow = function(){
+      if (!rqMsg) return;
+      var sys = String($('fld-calcDeductQty').value || ''), cur = String($('fld-deductQty').value || '').trim();
+      if (sys === '') { rqMsg.textContent = ''; return; }
+      var over = refundQtyOpen(), bad = over && cur !== '' && cur !== sys;
+      rqMsg.style.color = bad ? '#b45309' : '';
+      rqMsg.textContent = bad ? '經理修改扣除堂數為 ' + cur + ' 堂（系統算的是 ' + sys + ' 堂' + (Number(cur) > Number(sys) ? '，多扣的會扣到贈送或受讓的堂數' : '') + '），機器人會照這個堂數場館扣除。'
+        : over ? '已填修改原因，可以修改扣除堂數（系統算的是 ' + sys + ' 堂）。' : '系統算的扣除堂數是 ' + sys + ' 堂；確定要改，請先填「修改原因」。';
+    };
+    if (t === 'REFUND' && $('fld-deductQty')) {
+      rqMsg = document.createElement('div'); rqMsg.className = 'hint';
+      $('fld-deductQty').parentNode.insertBefore(rqMsg, $('fld-deductQty').nextSibling);
+      $('fld-deductQty').step = 1;
+      $('fld-deductQty').addEventListener('input', rqShow);
+      if ($('fld-overrideReason')) $('fld-overrideReason').addEventListener('input', function(){
+        if (!refundQtyOpen() && $('fld-calcDeductQty').value !== '') $('fld-deductQty').value = $('fld-calcDeductQty').value;
+        seqRefresh(); rqShow();
+      });
+    }
     if (t === 'REFUND') {
       // 預設今天，最晚只能選今天；改日期就重新計算
       var td = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -2060,6 +2083,8 @@ function seqHas(f){
   var v = String(el.value || '').trim();
   return f.type === 'member' ? !!v && el.dataset.picked === v : !!v;
 }
+/** 退費：填了修改原因，扣除堂數就開放修改 */
+function refundQtyOpen(){ var o = $('fld-overrideReason'); return !!(o && String(o.value || '').trim()); }
 function seqShortLabel(f){ return String(f.label || f.key).split('（')[0]; }
 function seqRefresh(){
   var t = $('f-type').value, def = S.boot && S.boot.types[t];
@@ -2087,6 +2112,7 @@ function seqRefresh(){
         var v = String(el.value || '').trim();
         if (!v) delete el.dataset.manual;
         var lock = t === 'CANCEL_BOOKING' ? !!$('fld-bookingId').value : !!v && el.dataset.manual !== '1';
+        if (t === 'REFUND' && f.key === 'deductQty' && refundQtyOpen()) lock = false; // 2026-12-13 填了修改原因可以改扣除堂數
         el.readOnly = lock;
         el.classList.toggle('seq-frozen', lock);
       }
