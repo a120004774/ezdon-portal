@@ -493,8 +493,8 @@
           <div id="sch-downloads"></div>
           <div id="sch-handoff">
             <h2 style="margin-top:14px">通知 Sarah</h2>
-            <div class="muted">24 日起定稿發佈：按「傳給 Sarah」，NANCY（人資姊姊）會把圖檔資料夾連結傳到 Sarah 所在的群組（知道連結的人都能檢視 6 張圖與 PDF）。傳送或記錄之前，課表發佈台每天會提醒 Angela。</div>
-            <div style="margin-top:8px"><button class="btn ok" id="btnSchSendSarah">傳給 Sarah（NANCY 傳到群組）</button> <button class="btn sec" id="btnSchHandoff">已用其他方式通知 Sarah</button></div>
+            <div class="muted">24 日起定稿發佈：按「傳給 Sarah」，EZOne 會把圖檔資料夾連結傳到 Sarah 所在的群組（知道連結的人都能檢視 6 張圖與 PDF）。傳送或記錄之前，課表發佈台每天會提醒 Angela。</div>
+            <div style="margin-top:8px"><button class="btn ok" id="btnSchSendSarah">傳給 Sarah（EZOne 傳到群組）</button> <button class="btn sec" id="btnSchHandoff">已用其他方式通知 Sarah</button></div>
             <div id="sch-handoffDone"></div>
           </div>
           <details id="sch-revokeBox" style="margin-top:14px">
@@ -3020,10 +3020,10 @@ function schRid(){ return Date.now().toString(36) + Math.random().toString(36).s
 function schReqId(pending, key){ return pending[key] || (pending[key] = schRid()); }
 function schReqDone(pending, key){ delete pending[key]; }
 function schIsDuplicate(msg){ return /已經送出過/.test(String(msg || '')); }
-/** Sarah 交接狀態：NANCY 傳送（sent／mock_sent）或手動記錄；資料夾連結只接受 https */
+/** Sarah 交接狀態：EZOne（紀錄值仍是 via='NANCY'）傳送（sent／mock_sent）或手動記錄；資料夾連結只接受 https */
 function schHandoffHtml(h) {
   if (!h) return '';
-  var label = h.via === 'NANCY' ? (h.status === 'mock_sent' ? '已傳給 Sarah（模擬）' : '已由 NANCY 傳給 Sarah') : '已通知 Sarah 下載';
+  var label = h.via === 'NANCY' ? (h.status === 'mock_sent' ? '已傳給 Sarah（模擬）' : '已由 EZOne 傳給 Sarah') : '已通知 Sarah 下載';
   var url = String(h.folder_url || '');
   return '<span class="badge b-ok">' + esc(label) + '</span> <span class="muted">' + esc(h.by) + '・' + esc(schTime(h.at)) + '</span>' +
     (/^https:\/\//.test(url) ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener">傳出的資料夾</a>' : '');
@@ -3668,7 +3668,7 @@ $('btnSchRevoke').onclick = schGuarded(function(){
 });
 $('btnSchSendSarah').onclick = schGuarded(function(){
   var m = schMonth();
-  if (!confirm('NANCY（人資姊姊）會把 ' + m + ' 課表資料夾的連結傳到 Sarah 所在的群組，知道連結的人都能檢視圖檔。\n傳送後就不再提醒。確定傳送？')) return;
+  if (!confirm('EZOne 會把 ' + m + ' 課表資料夾的連結傳到 Sarah 所在的群組，知道連結的人都能檢視圖檔。\n傳送後就不再提醒。確定傳送？')) return;
   schCall('sendToSarah', { yyyymm: m }, [$('btnSchSendSarah')], false, 'sarah|' + m).then(function(h){
     flash(h && h.status === 'mock_sent' ? '模擬模式：沒有真的傳送，已記錄。' : '已傳給 Sarah 的群組。', true); schRefresh();
   }, function(){});
