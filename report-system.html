@@ -368,7 +368,7 @@
       <div id="gcList"></div>
       <div class="card" id="gc-final-card">
         <h2>月底課表比對（下個月）</h2>
-        <p class="muted">每月 25 日與最後一天 11:00，當下從 17FIT 下載下個月課表，對照課表發布台（EZDonSchedule）核准的定稿；下個月的上班時間計劃已發佈時，一併排除公休日、套用教練休假規則。結果發到群組（「團課異動群組通知」開啟時）。手動按要等機器人下載，約 1～2 分鐘。</p>
+        <p class="muted">按「現在比對」時從 17FIT 下載下個月課表，對照課表發布台（EZDonSchedule）核准的定稿；下個月的上班時間計劃已發佈時，一併排除公休日、套用教練休假規則。只顯示在這裡，不發通知，約 1～2 分鐘。每月最後一天 11:00 系統另外檢查下個月五店課表上架了沒，還沒全部上架就在 EZOne 提醒相關經理、老闆與 Angela，並列出各店停在哪一步。</p>
         <div class="row"><div><label>月份（空白＝下個月；也可選本月測試）</label><input type="month" id="gf-month"></div></div>
         <button class="btn sec" id="btnGcFinal">現在比對（不通知）</button>
         <pre id="gc-final" style="white-space:pre-wrap;margin:8px 0 0"></pre>
@@ -598,7 +598,7 @@
       <div class="card">
         <h2>團課異動稽核設定</h2>
         <div class="row">
-          <div><label>群組通知（違規異動、月底課表比對）</label><select id="gs-notify"><option value="off">關閉（平行運作）</option><option value="on">開啟</option></select></div>
+          <div><label>群組通知（違規異動）</label><select id="gs-notify"><option value="off">關閉（平行運作）</option><option value="on">開啟</option></select></div>
         </div>
         <h2 style="margin-top:14px">上班時間計劃（EZOne）</h2>
         <p class="muted">接上後，每日稽核與月底比對都拿 17FIT 課表比「定稿課表＋營業日曆＋教練請假」：公休日有排課、教練休假仍排原教練、已核准的異動沒執行都列異常；教練休假的代課、停課算正常。只採用已發佈的計劃。</p>
@@ -2717,7 +2717,7 @@ function gcLoadSys(){
     $('gs-notify').value = s.GC_NOTIFY === 'on' ? 'on' : 'off';
     $('gs-ezkey').value = ''; $('gs-ezurl').value = s.EZONE_API_URL || ''; $('gs-ezurl').placeholder = s.ezoneUrlDefault;
     $('gs-ezinfo').textContent = 'EZOne 金鑰：' + (s.ezoneKeySet ? '已設定' : '未設定') + (s.planMonth ? '｜' + s.planMonth + ' 起每日稽核改用上班時間計劃比對' : '');
-    $('gs-info').textContent = '最近一次讀課表：' + (s.lastSnapAt ? new Date(s.lastSnapAt).toLocaleString('zh-TW', { hour12: false }) : '尚未讀取') + '｜月底比對排程：' + (s.monthEndTrigger ? '已建立' : '未建立（儲存設定時建立）');
+    $('gs-info').textContent = '最近一次讀課表：' + (s.lastSnapAt ? new Date(s.lastSnapAt).toLocaleString('zh-TW', { hour12: false }) : '尚未讀取') + '｜月底上架檢查排程：' + (s.monthEndTrigger ? '已建立' : '未建立（儲存設定時建立）');
   }).catch(function(e){ flash(e.message); });
   call('gcListRuns', S.token).then(function(list){
     $('gcRunList').innerHTML = list.map(function(r){
