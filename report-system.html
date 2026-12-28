@@ -3430,7 +3430,7 @@ function sbShowCheck(r){
   $('btnSbPre').classList.toggle('hidden', !n);
   $('sb-buildBox').classList.toggle('hidden', !!r.uncovered);
 }
-var SB_TYPES = [['STOP', '停課'], ['SUB', '代課'], ['TIME', '改時間'], ['COURSE', '改課程'], ['KEEP', '保持不變(特別狀況)']];
+var SB_TYPES = [['STOP', '停課'], ['SUB', '代課'], ['TIME', '改時間'], ['COURSE', '改課程'], ['COURSE_SUB', '改課程＋代課'], ['KEEP', '保持不變(特別狀況)']];
 var SB_WDAY = ['日', '一', '二', '三', '四', '五', '六'];
 $('btnSbPre').onclick = function(){ if (SB.chk && SB.chk.ok) sbRenderPre(SB.chk); };
 /** 依日期分組列出必須異動的課：課程名稱、開始時間、教練（選異動方式前都凍結）＋異動方式 */
@@ -3455,22 +3455,23 @@ function sbRenderPre(r){
   Array.prototype.forEach.call(document.querySelectorAll('#sb-preList .sb-row'), function(el){
     var x = r.rows[Number(el.dataset.i)], sv = x.saved || {};
     var sel = el.querySelector('.sb-type');
-    if (sv.type === 'SUB') el.querySelector('.sb-coach').value = sv.newCoach;
+    if (sv.type === 'SUB' || sv.type === 'COURSE_SUB') el.querySelector('.sb-coach').value = sv.newCoach;
     if (sv.type === 'TIME') el.querySelector('.sb-time').value = sv.newTime;
-    if (sv.type === 'COURSE') el.querySelector('.sb-course').value = sv.newCourse;
+    if (sv.type === 'COURSE' || sv.type === 'COURSE_SUB') el.querySelector('.sb-course').value = sv.newCourse;
     sbRowMode(el, x, sel.value, !!sv.type);
     sel.onchange = function(){ sbRowMode(el, x, sel.value, false); sbPreCount(); };
   });
   $('btnSbPreSend').onclick = sbPreSend;
   sbPreCount();
 }
-/** 選了異動類型才解凍對應的欄位：停課＝全部凍結；代課＝教練；改時間＝開始時間；改課程＝課程名稱 */
+/** 選了異動類型才解凍對應的欄位：停課＝全部凍結；代課＝教練；改時間＝開始時間；改課程＝課程名稱；改課程＋代課＝課程名稱和教練 */
 function sbRowMode(el, x, type, keep){
   var c = el.querySelector('.sb-course'), t = el.querySelector('.sb-time'), k = el.querySelector('.sb-coach');
   if (!keep) { c.value = x.course; t.value = x.start; k.value = x.coach; }
-  c.disabled = type !== 'COURSE'; t.disabled = type !== 'TIME'; k.disabled = type !== 'SUB';
-  if (type === 'SUB' && !keep) { k.value = ''; k.placeholder = '代課教練（原：' + x.coach + '）'; }
-  if (type === 'COURSE' && !keep) { c.value = ''; c.placeholder = '新課程（原：' + x.course + '）'; }
+  var sub = type === 'SUB' || type === 'COURSE_SUB', crs = type === 'COURSE' || type === 'COURSE_SUB';
+  c.disabled = !crs; t.disabled = type !== 'TIME'; k.disabled = !sub;
+  if (sub && !keep) { k.value = ''; k.placeholder = '代課教練（原：' + x.coach + '）'; }
+  if (crs && !keep) { c.value = ''; c.placeholder = '新課程（原：' + x.course + '）'; }
   el.classList.toggle('need', !type); el.classList.toggle('done', !!type);
   el.querySelector('.sb-err').textContent = '';
 }
@@ -3483,8 +3484,8 @@ function sbPreSend(){
   var r = SB.chk, items = {};
   Array.prototype.forEach.call(document.querySelectorAll('#sb-preList .sb-row'), function(el){
     var x = r.rows[Number(el.dataset.i)], type = el.querySelector('.sb-type').value;
-    items[x.key] = { type: type, newCoach: type === 'SUB' ? el.querySelector('.sb-coach').value.trim() : '',
-      newTime: type === 'TIME' ? el.querySelector('.sb-time').value.trim().replace('：', ':').replace(/^(\d):/, '0$1:') : '', newCourse: type === 'COURSE' ? el.querySelector('.sb-course').value.trim() : '' };
+    items[x.key] = { type: type, newCoach: type === 'SUB' || type === 'COURSE_SUB' ? el.querySelector('.sb-coach').value.trim() : '',
+      newTime: type === 'TIME' ? el.querySelector('.sb-time').value.trim().replace('：', ':').replace(/^(\d):/, '0$1:') : '', newCourse: type === 'COURSE' || type === 'COURSE_SUB' ? el.querySelector('.sb-course').value.trim() : '' };
   });
   var btn = $('btnSbPreSend');
   busy(btn, true);
