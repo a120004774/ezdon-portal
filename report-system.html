@@ -3430,7 +3430,9 @@ function sbShowCheck(r){
   $('btnSbPre').classList.toggle('hidden', !n);
   $('sb-buildBox').classList.toggle('hidden', !!r.uncovered);
 }
-var SB_TYPES = [['STOP', '停課'], ['SUB', '代課'], ['TIME', '改時間'], ['COURSE', '改課程'], ['COURSE_SUB', '改課程＋代課'], ['KEEP', '保持不變(特別狀況)']];
+// 2026-12-28 業主：代課、改時間、改課程合併成「調整」，三欄改哪幾欄都可以
+var SB_TYPES = [['STOP', '停課'], ['ADJUST', '調整（課程／時間／教練）'], ['KEEP', '保持不變(特別狀況)']];
+var SB_ADJ = { ADJUST: 1, SUB: 1, TIME: 1, COURSE: 1, COURSE_SUB: 1 };
 var SB_WDAY = ['日', '一', '二', '三', '四', '五', '六'];
 $('btnSbPre').onclick = function(){ if (SB.chk && SB.chk.ok) sbRenderPre(SB.chk); };
 /** 依日期分組列出必須異動的課：課程名稱、開始時間、教練（選異動方式前都凍結）＋異動方式 */
@@ -3447,7 +3449,7 @@ function sbRenderPre(r){
       '<label class="sb-wide">課程名稱<input class="sb-course" list="sb-dl-course" value="' + esc(x.course) + '" disabled></label>' +
       '<label>開始時間<input class="sb-time" inputmode="numeric" maxlength="5" placeholder="19:00" value="' + esc(x.start) + '" disabled></label>' +
       '<label>上課教練<input class="sb-coach" list="sb-dl-coach" value="' + esc(x.coach) + '" disabled></label>' +
-      '<label class="sb-wide">異動類型<select class="sb-type"><option value="">請選擇</option>' + SB_TYPES.map(function(t){ return '<option value="' + t[0] + '"' + (sv.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="sb-wide">異動類型<select class="sb-type"><option value="">請選擇</option>' + SB_TYPES.map(function(t){ return '<option value="' + t[0] + '"' + ((SB_ADJ[sv.type] ? 'ADJUST' : sv.type) === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></label>' +
       '</div><div class="sb-err"></div></div>';
   });
   h += '<div style="margin-top:12px"><button class="btn ok" id="btnSbPreSend" disabled>確認送出</button> <span class="muted" id="sb-preLeft"></span></div>';
@@ -3455,23 +3457,24 @@ function sbRenderPre(r){
   Array.prototype.forEach.call(document.querySelectorAll('#sb-preList .sb-row'), function(el){
     var x = r.rows[Number(el.dataset.i)], sv = x.saved || {};
     var sel = el.querySelector('.sb-type');
-    if (sv.type === 'SUB' || sv.type === 'COURSE_SUB') el.querySelector('.sb-coach').value = sv.newCoach;
-    if (sv.type === 'TIME') el.querySelector('.sb-time').value = sv.newTime;
-    if (sv.type === 'COURSE' || sv.type === 'COURSE_SUB') el.querySelector('.sb-course').value = sv.newCourse;
+    if (SB_ADJ[sv.type]) { // 之前送出的調整：改過的欄位填新值，沒改的維持原本
+      if (sv.newCoach) el.querySelector('.sb-coach').value = sv.newCoach;
+      if (sv.newTime) el.querySelector('.sb-time').value = sv.newTime;
+      if (sv.newCourse) el.querySelector('.sb-course').value = sv.newCourse;
+    }
     sbRowMode(el, x, sel.value, !!sv.type);
     sel.onchange = function(){ sbRowMode(el, x, sel.value, false); sbPreCount(); };
   });
   $('btnSbPreSend').onclick = sbPreSend;
   sbPreCount();
 }
-/** 選了異動類型才解凍對應的欄位：停課＝全部凍結；代課＝教練；改時間＝開始時間；改課程＝課程名稱；改課程＋代課＝課程名稱和教練 */
+/** 選了異動類型才解凍欄位：停課、保持不變＝全部凍結；調整＝課程名稱、開始時間、上課教練都打開，改哪幾欄都可以（沒改的維持原本） */
 function sbRowMode(el, x, type, keep){
   var c = el.querySelector('.sb-course'), t = el.querySelector('.sb-time'), k = el.querySelector('.sb-coach');
   if (!keep) { c.value = x.course; t.value = x.start; k.value = x.coach; }
-  var sub = type === 'SUB' || type === 'COURSE_SUB', crs = type === 'COURSE' || type === 'COURSE_SUB';
-  c.disabled = !crs; t.disabled = type !== 'TIME'; k.disabled = !sub;
-  if (sub && !keep) { k.value = ''; k.placeholder = '代課教練（原：' + x.coach + '）'; }
-  if (crs && !keep) { c.value = ''; c.placeholder = '新課程（原：' + x.course + '）'; }
+  var adj = type === 'ADJUST';
+  c.disabled = !adj; t.disabled = !adj; k.disabled = !adj;
+  c.placeholder = '原：' + x.course; t.placeholder = x.start; k.placeholder = '原：' + x.coach;
   el.classList.toggle('need', !type); el.classList.toggle('done', !!type);
   el.querySelector('.sb-err').textContent = '';
 }
@@ -3484,8 +3487,9 @@ function sbPreSend(){
   var r = SB.chk, items = {};
   Array.prototype.forEach.call(document.querySelectorAll('#sb-preList .sb-row'), function(el){
     var x = r.rows[Number(el.dataset.i)], type = el.querySelector('.sb-type').value;
-    items[x.key] = { type: type, newCoach: type === 'SUB' || type === 'COURSE_SUB' ? el.querySelector('.sb-coach').value.trim() : '',
-      newTime: type === 'TIME' ? el.querySelector('.sb-time').value.trim().replace('：', ':').replace(/^(\d):/, '0$1:') : '', newCourse: type === 'COURSE' || type === 'COURSE_SUB' ? el.querySelector('.sb-course').value.trim() : '' };
+    var adj = type === 'ADJUST';
+    items[x.key] = { type: type, newCoach: adj ? el.querySelector('.sb-coach').value.trim() : '',
+      newTime: adj ? el.querySelector('.sb-time').value.trim().replace('：', ':').replace(/^(\d):/, '0$1:') : '', newCourse: adj ? el.querySelector('.sb-course').value.trim() : '' };
   });
   var btn = $('btnSbPreSend');
   busy(btn, true);
