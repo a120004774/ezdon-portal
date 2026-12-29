@@ -3547,12 +3547,13 @@ function sbBuildOne(ym, b, opts, ack){
 function sbBuildText(r){
   if (r.blocked) return '<div style="margin-top:8px"><b>' + esc(r.target) + '</b>：營業日曆有警告，沒有建立。' + sbCalWarnHtml(r.calWarnings) + '</div>';
   return '<div style="margin-top:8px"><b>' + esc(r.target) + '</b>：' + (r.done ? '' : '<span style="color:#b45309">（還沒建完，再按一次會接著建）</span>') +
-    '建立 ' + r.created + ' 堂（' + r.ops + ' 組週期課表）' + (r.failed.length ? '、<span style="color:#b91c1c">失敗 ' + r.failed.length + ' 組</span>' : '') +
+    '建立 ' + r.created + ' 堂（' + r.ops + ' 組週期課表）' + ((r.updated || []).length ? '、修改 ' + r.updated.length + ' 堂' : '') + (r.failed.length ? '、<span style="color:#b91c1c">失敗 ' + r.failed.length + ' 項</span>' : '') +
     (r.missingCount ? '、<span style="color:#b91c1c">讀回少了 ' + r.missingCount + ' 堂</span>' : '') +
     ((r.preApplied || []).length ? '<br>套用預先申報異動：<br>' + r.preApplied.map(esc).join('<br>') : '') +
+    ((r.updated || []).length ? '<br>已經建好、照預先申報異動修改：<br>' + r.updated.map(esc).join('<br>') : '') +
     (r.skipDays.length ? '<br>原本就有課、沒有動的日子：' + esc(r.skipDays.map(function(d){ return d.slice(5).replace('-', '/'); }).join('、')) : '') +
     (r.closedDays.length ? '<br>公休沒有建課：' + esc(r.closedDays.map(function(x){ return x.date.slice(5).replace('-', '/') + ' ' + x.reason; }).join('、')) : '') +
-    (r.skipped.length ? '<br><span style="color:#b91c1c">沒有建立（請人工處理）：<br>' + r.skipped.map(esc).join('<br>') + '</span>' : '') +
+    (r.skipped.length ? '<br><span style="color:#b91c1c">請人工處理：<br>' + r.skipped.map(esc).join('<br>') + '</span>' : '') +
     (r.failed.length ? '<br><span style="color:#b91c1c">失敗：<br>' + r.failed.map(esc).join('<br>') + '</span>' : '') +
     (r.missing.length ? '<br><span style="color:#b91c1c">讀回少了：' + r.missing.map(esc).join('、') + '</span>' : '') + '</div>';
 }
