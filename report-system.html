@@ -1152,14 +1152,15 @@ var PLAN_PICK_EMPTY = {
   REFUND: '這位會員沒有可以退費的方案（0 元贈送的方案、已經沒有堂數的方案不能退費）',
   OFFSET: '這位會員沒有可以折抵的方案（要還有堂數、付費買的方案）',
   MERGE: '沒有可合併的方案（要有兩個相同的乖寶寶方案）',
+  EXTEND_SPECIAL: '這位會員沒有可以修正到期日的方案（只列有到期日的方案；已過期的要還有堂數）',
   EXTEND_ADDON: '不符合展延(加購其他方案)條件（會員要有一個有到期日的乖寶寶方案和一個私人教練課方案）',
   LEAVE: '這位會員沒有需要展延的方案（只有有補課期限、有到期日的方案可以請假）',
   START_SHIFT: '這位會員沒有可以提前或延後啟動的方案（只有有到期日、還沒有任何預約紀錄的方案可以改）',
   UPGRADE: '沒有符合活動條件的方案'
 };
-var EXTEND_TYPES = ['EXTEND', 'EXTEND_ADDON', 'LEAVE'];
+var EXTEND_TYPES = ['EXTEND', 'EXTEND_ADDON', 'EXTEND_SPECIAL', 'LEAVE'];
 function planLabel(p){
-  return p.name + '｜' + (p.start ? p.start + ' 起' : '開始日不明') + (p.remaining !== '' ? '｜剩 ' + p.remaining + ' 堂' : '') + (p.end ? '｜到 ' + p.end : '｜無期限') + (p.paused ? '｜暫停中' : '');
+  return p.name + '｜' + (p.start ? p.start + ' 起' : '開始日不明') + (p.remaining !== '' ? '｜剩 ' + p.remaining + ' 堂' : '') + (p.end ? '｜到 ' + p.end + (p.expired ? '（已過期）' : '') : '｜無期限') + (p.paused ? '｜暫停中' : '');
 }
 function setupPlanPick(def){
   var t = $('f-type').value;
@@ -1256,7 +1257,7 @@ function setupPlanPick(def){
     loaded = m; var my = ++seq; plans = null; info.innerHTML = '';
     if (!m) { fillAll(); return; }
     fillAll(); info.textContent = '到 17Fit 讀取這位會員的方案…';
-    memberPlansCached(m, t === 'START_SHIFT').then(function(r){
+    memberPlansCached(m, t === 'START_SHIFT', t === 'EXTEND_SPECIAL').then(function(r){
       if (my !== seq) return;
       if (!r.found) { loaded = null; info.innerHTML = '⚠ 17Fit 找不到「' + esc(m) + '」。'; return; }
       plans = r.plans;
@@ -1386,10 +1387,10 @@ function filterMembers(names, q, limit){
   return out;
 }
 /** 同一位學員的方案只讀一次（方案欄、888 成交方案共用） */
-function memberPlansCached(m, withBooked){
+function memberPlansCached(m, withBooked, withExpired){
   S.mpCache = S.mpCache || {};
-  var k = m + (withBooked ? '|booked' : '');
-  if (!S.mpCache[k]) S.mpCache[k] = call('memberPlans', S.token, m, !!withBooked).catch(function(e){ delete S.mpCache[k]; throw e; });
+  var k = m + (withBooked ? '|booked' : '') + (withExpired ? '|expired' : '');
+  if (!S.mpCache[k]) S.mpCache[k] = call('memberPlans', S.token, m, !!withBooked, !!withExpired).catch(function(e){ delete S.mpCache[k]; throw e; });
   return S.mpCache[k];
 }
 function setupMemberPlans(def){
@@ -1496,7 +1497,7 @@ function manualSteps(t, src){
       return '先選贈課來源。';
     case 'SPECIAL_GIFT': return '在選的方案<b>「場館給予」</b>贈送堂數，原因欄寫「編號 特殊贈課 原因」。';
     case 'TRIAL_DISCOUNT': return '① 單堂付費的訂單按<b>「退費」</b>（現金，不勾自動開折讓，原因寫編號）；② 成交的正式方案<b>「場館扣除」1 堂</b>，原因寫編號。';
-    case 'EXTEND': case 'EXTEND_ADDON': return '在方案的<b>「有效期間」</b>把到期日改成新到期日，原因欄寫編號。';
+    case 'EXTEND': case 'EXTEND_ADDON': case 'EXTEND_SPECIAL': return '在方案的<b>「有效期間」</b>把到期日改成新到期日，原因欄寫編號。';
     case 'START_SHIFT': return '在方案的<b>「有效期間」</b>把起始日、到期日改成上面的新開始日、新到期日，原因欄寫編號。';
     case 'LEAVE': return '方案「狀態」改成<b>「暫停」</b>，期間＝請假開始日～結束日；再到<b>「有效期間」</b>把到期日改成新到期日（暫停不會自動延長到期日），兩處原因欄都寫編號。';
     case 'LEAVE_END': return '方案的暫停期間改成<b>「請假開始日～銷假日前一天」</b>，再到<b>「有效期間」</b>把到期日改成新到期日，兩處原因欄都寫編號。';
@@ -1988,6 +1989,16 @@ function renderFields(){
     };
     $('fld-oldEnd').addEventListener('input', calcAddon); $('fld-oldEnd').addEventListener('change', calcAddon);
   }
+  if (t === 'EXTEND_SPECIAL') {
+    // 新到期日由申請人填，下方顯示和原到期日差幾天，避免填錯年月（2026-12-29）
+    var xsInfo = document.createElement('div'); xsInfo.className = 'hint';
+    $('fld-newEnd').parentNode.insertBefore(xsInfo, $('fld-newEnd').nextSibling);
+    var xsCalc = function(){
+      var a = Date.parse($('fld-oldEnd').value), b = Date.parse($('fld-newEnd').value), d = Math.round((b - a) / 86400000);
+      xsInfo.textContent = isNaN(d) ? '' : !d ? '新到期日和原到期日相同，請改成要修正的日期。' : '比原到期日' + (d < 0 ? '提前 ' + (-d) : '延後 ' + d) + ' 天。';
+    };
+    ['fld-oldEnd', 'fld-newEnd'].forEach(function(id){ $(id).addEventListener('input', xsCalc); $(id).addEventListener('change', xsCalc); });
+  }
   if (t === 'START_SHIFT') {
     // 新到期日＝原到期日＋（新開始日－原開始日），有效期長度不變；由系統計算，不能手改（2026-11-25 業主）
     $('fld-newEnd').readOnly = true;
@@ -2067,7 +2078,7 @@ function renderFields(){
  */
 var SEQ_FREEZE = {
   CANCEL_BOOKING: ['course', 'courseAt'], // 從預約清單點選時才凍結（有 17FIT 預約編號）
-  EXTEND: ['oldEnd'], EXTEND_ADDON: ['oldEnd', 'addOnDate'], LEAVE: ['oldEnd'],
+  EXTEND: ['oldEnd'], EXTEND_ADDON: ['oldEnd', 'addOnDate'], EXTEND_SPECIAL: ['oldEnd'], LEAVE: ['oldEnd'],
   OFFSET: ['oldOrderNo', 'deductQty', 'newPrice'], REFUND: ['orderNo', 'deductQty'], MERGE: ['qty']
 };
 /** 這個欄位現在是不是必填（依類別、贈課來源） */
