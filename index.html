@@ -103,14 +103,19 @@ function localTime(iso){var d=new Date(Date.parse(iso)+8*3600e3);return isNaN(d)
 var EVAL_ITEMS=[['admin','行政考核'],['execution','執行考核'],['target','經理指定目標']];
 function failReason(v,k){return String(((v.failReasons||{})[k])||'').trim()}
 // What gets saved: reasons only for the items that failed.
+// 2027 新制: from the 2026-12 申報 a full-time coach (教練) also gets 下個月個人業績目標; mirrors claimNeedsNextTargetV2.
+function needsTarget(s){return !!S.view&&String(S.view.month)>='2026-12'&&s&&s.title==='教練'}
+function nextMonthOf(m){var y=+m.slice(0,4),n=+m.slice(5,7);return n===12?(y+1)+'-01':y+'-'+('0'+(n+1)).slice(-2)}
+function targetOk(v){var n=Number(String(v==null?'':v).replace(/,/g,''));return String(v==null?'':v).trim()!==''&&Math.floor(n)===n&&n>0}
 function evalPayload(v){
  var p={failReasons:{}};
  EVAL_ITEMS.forEach(function(i){var k=i[0];p[k]=v[k];if(v[k]==='不合格'&&failReason(v,k))p.failReasons[k]=failReason(v,k)});
  if(!Object.keys(p.failReasons).length)delete p.failReasons;
  p.lateMinutes=Number(v.lateMinutes)||0;
+ if(v.nextTarget!==undefined&&String(v.nextTarget).trim()!=='')p.nextTarget=Number(String(v.nextTarget).replace(/,/g,''));
  return p;
 }
-function evalKey(v){return JSON.stringify(EVAL_ITEMS.map(function(i){return [v[i[0]]||'',v[i[0]]==='不合格'?failReason(v,i[0]):'']}).concat([Number(v.lateMinutes)||0]))}
+function evalKey(v){return JSON.stringify(EVAL_ITEMS.map(function(i){return [v[i[0]]||'',v[i[0]]==='不合格'?failReason(v,i[0]):'']}).concat([Number(v.lateMinutes)||0,String(v.nextTarget==null?'':v.nextTarget).replace(/,/g,'').trim()]))}
 var TABS=[['confirm','營業額與確認'],['coach','教練'],['visiting','跑課'],['instructor','教官']];
 var LABELS={partTime:'兼職教練',visiting:'跑課老師',instructor:'教官課程'};
 var S={progress:null,boss:null,tokenInput:'',me:null,token:'',view:null,branch:'',tab:'coach',drafts:{},picked:{},errors:{},form:null,msg:null,withdrawing:null,withdrawReason:'',saving:{},phase:'',since:0,queue:Promise.resolve(),storeKey:''};
@@ -166,13 +171,15 @@ function cardState(s){
  var newFiles=picked(cardId(s)).length;
  var picked3=EVAL_ITEMS.every(function(i){return !!d.values[i[0]]});
  var reasoned=EVAL_ITEMS.every(function(i){return d.values[i[0]]!=='不合格'||!!failReason(d.values,i[0])});
- var filled=d.type==='fullTime'?picked3&&reasoned:d.hours!==''&&d.attachments.length+newFiles>0;
+ var targeted=!needsTarget(s)||targetOk(d.values.nextTarget);
+ var filled=d.type==='fullTime'?picked3&&reasoned&&targeted:d.hours!==''&&d.attachments.length+newFiles>0;
  var ids=function(list){return list.map(function(a){return a.id}).join()};
  var changed;
  if(d.type==='fullTime')changed=pt?true:ev?evalKey(d.values)!==evalKey(ev.payload):EVAL_ITEMS.some(function(i){return !!d.values[i[0]]});
  else changed=ev?true:pt?Number(d.hours)!==pt.payload.hours||Number(d.holidayHours||0)!==(pt.payload.holidayHours||0)||ids(d.attachments)!==ids(pt.attachments||[])||newFiles>0:(d.hours!==''||d.attachments.length+newFiles>0);
+ if(!changed&&d.type==='fullTime'&&ev&&!targeted)changed=true; // saved before the 個人目標 existed
  if(!changed)return {name:had?'saved':'empty',had:had};
- if(!filled)return {name:'missing',had:had,what:d.type==='fullTime'?(picked3?'沒填不合格原因':'考核沒選完'):d.hours===''?'沒填工時':'沒選紙本'};
+ if(!filled)return {name:'missing',had:had,what:d.type==='fullTime'?(!picked3?'考核沒選完':!reasoned?'沒填不合格原因':'沒填下個月個人業績目標'):d.hours===''?'沒填工時':'沒選紙本'};
  if(had&&!d.reason.trim())return {name:'missing',had:had,what:'沒填修改原因'};
  return {name:'ready',had:had};
 }
@@ -206,6 +213,10 @@ function coachCard(s){
   if(d.values.lateMinutes===undefined||d.values.lateMinutes===null)d.values.lateMinutes='0';
   else d.values.lateMinutes=String(d.values.lateMinutes);
   card.appendChild(field(d.values,'lateMinutes','本月遲到（分鐘，沒有遲到就留 0）',{type:'number',inputMode:'numeric',step:'1',min:'0',disabled:busy},id+':late',touch));
+  if(needsTarget(s)){
+   if(d.values.nextTarget===undefined||d.values.nextTarget===null)d.values.nextTarget='';else d.values.nextTarget=String(d.values.nextTarget);
+   card.appendChild(field(d.values,'nextTarget',nextMonthOf(S.view.month)+' 個人業績目標（元，必填）',{type:'number',inputMode:'numeric',step:'1',min:'1',disabled:busy},id+':target',touch));
+  }
  }else{
   card.appendChild(el('div',{class:'two'},
    field(d,'hours','一般工時（小時）',{type:'number',inputMode:'decimal',step:'0.5',min:'0',disabled:busy},id,touch),
@@ -400,7 +411,7 @@ function itemRows(it){
  var v=it.value||{},r=[];
  if(it.item==='stats'||it.item==='managerStats'){r=[['團課人次',v.groupAttendance],['一對一（堂）',v.private1v1],['一對二（堂）',v.private1v2]];if(v.note)r.push([v.note,''])}
  if(it.item==='leave'){r=[['病假（小時）',v.sickHours],['事假（小時）',v.personalHours]];(v.items||[]).forEach(function(x){r.push([String(x),''])})}
- if(it.item==='evaluation'&&!v.missing){EVAL_ITEMS.forEach(function(i){r.push([i[1],v[i[0]]]);if(failReason(v,i[0]))r.push(['不合格原因：'+failReason(v,i[0]),''])});r.push(['達標狀況',v.tier]);r.push(['本月遲到（分鐘）',v.lateMinutes||0]);if(v.note)r.push([v.note,''])}
+ if(it.item==='evaluation'&&!v.missing){EVAL_ITEMS.forEach(function(i){r.push([i[1],v[i[0]]]);if(failReason(v,i[0]))r.push(['不合格原因：'+failReason(v,i[0]),''])});r.push(['達標狀況',v.tier]);r.push(['本月遲到（分鐘）',v.lateMinutes||0]);if(v.nextTarget)r.push(['下個月個人業績目標',money(v.nextTarget)]);if(v.note)r.push([v.note,''])}
  if(it.item==='specialBonus'){(v.lines||[]).forEach(function(x){r.push([x.item+(x.basis?'（'+x.basis+'）':''),money(x.amount)])});r.push(['合計',money(v.total||0)]);if(v.note)r.push([v.note,''])}
  if(it.item==='partTimeHours')r=[['分店',v.branch],['一般工時（小時）',v.hours],['國定假日工時（小時）',v.holidayHours]];
  if(it.item==='instructorFee')(v.lines||[]).forEach(function(x){r.push([x.course+'（'+x.hours+' 小時 × '+x.headcount+' 人 × '+x.rate+' 元）',money(x.fee)])});
